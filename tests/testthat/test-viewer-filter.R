@@ -152,3 +152,12 @@ test_that("focus passes the filter and the filter itself does not use it", {
   # selectNodes builds the filter, so it must not be limited by the previous one.
   expect_match(s, "reach(id, FOCUS_UP,   t.up)", fixed = TRUE)
 })
+
+test_that("function nodes are drawn as triangles, targets are not", {
+  tpl <- paste(readLines(system.file("templates", "viewer.html", package = "tardoc"),
+                         warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  expect_match(tpl, "function fnTriangle()", fixed = TRUE)
+  expect_match(tpl, "<polygon|rce\\('polygon'")
+  # Only function nodes get the marker.
+  expect_match(tpl, "if (n.kind === 'function') kids.unshift(fnTriangle());", fixed = TRUE)
+})

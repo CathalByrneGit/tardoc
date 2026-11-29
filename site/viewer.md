@@ -32,7 +32,7 @@ exactly as it was.
 
 The home page opens on the whole pipeline: drag to pan, scroll to zoom, a
 minimap, and a **show functions** toggle that adds the functions each target
-calls as dashed nodes.
+calls as triangles.
 
 Clicking a node opens an inspect panel rather than navigating away.
 
