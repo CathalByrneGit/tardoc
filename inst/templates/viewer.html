@@ -121,7 +121,11 @@ a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
 .local-graph{height:260px;background:#1e1e2e;border:1px solid #313244;
              border-radius:8px;margin:16px 0}
 .tnode.centre{border-color:#6d28d9;background:#3b2d63}
-.tnode.function{border-style:dashed}
+.tnode.function{background:transparent;border:none;padding:2px 6px;text-align:center}
+.tnode.function .tri{display:block;margin:0 auto 3px}
+.tnode.function .tri polygon{fill:#313244;stroke:#89b4fa;stroke-width:1.6;stroke-linejoin:round}
+.tnode.function:hover .tri polygon,.react-flow__node.selected .tnode.function .tri polygon{stroke:#a78bfa}
+#rf-graph.cp-on .react-flow__node.cp .tnode.function .tri polygon{stroke:#cba6f7}
 .tnode.function .st{color:#89b4fa}
 .graph-hint{color:#6c7086;font-size:12px;margin:-6px 0 10px}
 .fn-toggle{margin-left:14px;cursor:pointer;user-select:none}
@@ -165,7 +169,7 @@ a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
 .tnode:hover{border-color:#a78bfa}
 .tnode.errored{border-color:#f38ba8}
 .tnode.outdated{border-color:#f9e2af}
-.tnode.unbuilt{border-style:dotted;opacity:.75}
+.tnode.unbuilt{border-style:dotted;opacity:.9}
 /* A collapsed group reads as a container, not a target. */
 .tnode.group{min-width:150px;border-width:2px;background:#232334}
 .tnode.group .nm{font-size:13px}
@@ -193,12 +197,12 @@ a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
 #since-body h3{font-size:13px;margin:14px 0 4px}
 #since-body code{font-size:12px}
 .tnode .nm{font-weight:600}
-.tnode .st{font-size:10.5px;color:#6c7086;margin-top:2px}
+.tnode .st{font-size:12px;font-weight:500;letter-spacing:.02em;color:#a6adc8;margin-top:2px}
 .tnode.uptodate .st{color:#a6e3a1}
 .tnode.errored .st{color:#f38ba8}
 .tnode.outdated .st{color:#f9e2af}
-.tnode.unbuilt .st{color:#6c7086}
-.tnode .br{font-size:10px;color:#f9e2af;margin-top:1px}
+.tnode.unbuilt .st{color:#a6adc8}
+.tnode .br{font-size:11px;color:#f9e2af;margin-top:1px}
 .react-flow__node.selected .tnode{border-color:#a78bfa}
 .notes-section{margin-top:32px;padding:20px 24px;background:#fffbf0;
                border:1px solid #fde68a;border-radius:8px}
@@ -865,6 +869,14 @@ function renderLocalGraph(host, centre) {
 
 let rfRoot = null;
 
+// The marker that tells a function from a target. An SVG rather than a CSS
+// clip-path, which would clip the border away with everything else.
+function fnTriangle() {
+  return rce('svg', { className: 'tri', width: 26, height: 22, viewBox: '0 0 26 22',
+                      'aria-label': 'function' },
+    rce('polygon', { points: '13,2 24,20 2,20' }));
+}
+
 // Functions are hidden by default: on a large pipeline they roughly double the
 // node count and the targets are what a reader is usually after.
 let graphFilter = null, filterVersion = 0;
@@ -880,6 +892,8 @@ function renderOverview(showFunctions) {
     const kids = [rce('div', { className: 'nm' }, n.label),
                   rce('div', { className: 'st' },
                       n.kind === 'function' ? 'function' : (n.status_label || n.status))];
+    // Functions are drawn as triangles so they read apart from targets at a glance.
+    if (n.kind === 'function') kids.unshift(fnTriangle());
     if (n.branched) {
       kids.push(rce('div', { className: 'br' },
         n.n_branches ? n.n_branches + ' branches' : 'branched'));
