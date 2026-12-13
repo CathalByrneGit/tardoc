@@ -121,3 +121,29 @@ test_that("the analytics page links back, escapes cells and has a phone layout",
   expect_match(a, "@media (max-width:760px)", fixed = TRUE)
   expect_match(a, "STATUS_CLASS = {uptodate:'ok', errored:'err', outdated:'warn'}", fixed = TRUE)
 })
+
+test_that("the SQL box is an editor with DuckDB-aware completion, and falls back to a textarea", {
+  a <- tpl_ui("analytics.html")
+  # Pinned, with integrity hashes, from cdnjs like the viewer's other libraries.
+  expect_match(a, "cdnjs.cloudflare.com/ajax/libs/ace/1.45.2/", fixed = TRUE)
+  expect_equal(length(gregexpr("sha384-", a, fixed = TRUE)[[1]]) >= 4L, TRUE)
+  # Completion comes from DuckDB's own extension plus the attached catalog.
+  expect_match(a, "sql_auto_complete(", fixed = TRUE)
+  expect_match(a, "FROM duckdb_columns()", fixed = TRUE)
+  # The question is bound as a string literal, never spliced raw.
+  expect_match(a, "sql_auto_complete(${sqlStr(text)})", fixed = TRUE)
+  # Run, history, and a way back if the CDN is blocked.
+  expect_match(a, "Ctrl-Enter", fixed = TRUE)
+  expect_match(a, "recallQuery", fixed = TRUE)
+  expect_match(a, "using the plain box", fixed = TRUE)
+  expect_match(a, '<textarea id="sql-ed"', fixed = TRUE)
+  # Everything reads the query through one accessor, not the textarea directly.
+  expect_false(grepl("getElementById('sql-ed').value=rq", a, fixed = TRUE))
+  # dplyr was never available in the browser build; the tab no longer claims it.
+  expect_false(grepl("SQL / dplyr", a, fixed = TRUE))
+})
+
+test_that("long list values in a result are summarised, not printed", {
+  a <- tpl_ui("analytics.html")
+  expect_match(a, "`[${raw.length} values]`", fixed = TRUE)
+})

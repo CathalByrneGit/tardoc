@@ -152,6 +152,32 @@ extension and the other three are community ones that `db_extensions` gates. A
 layer that did not build carries its reason instead of `NA`: the extension
 manager's own error, or `db_extensions = FALSE` when you never asked for it.
 
+### The SQL editor
+
+The query box is a code editor, not a plain text area: syntax colouring, line
+numbers, bracket matching, and a completion popup that opens as you type.
+
+- **Completion** comes from two places. DuckDB's own `autocomplete` extension
+  (`sql_auto_complete`, loaded in the browser) knows the grammar, so it offers
+  keywords and functions in context; the attached database's catalog adds every
+  table and column, labelled with its type (`targets · VARCHAR`). After `FROM`
+  or `JOIN` you are offered tables, not columns. `Tab` or `Enter` accepts.
+- **`Ctrl+Enter`** (`Cmd+Enter` on a Mac) runs the query. **`Alt+Up` / `Alt+Down`**
+  walk back through the last thirty you ran, kept in your browser only.
+- The table names above the editor insert themselves when clicked, and the
+  quick queries on the left load their SQL into the editor so you can adjust
+  them.
+- Long list values — an embedding is 256 numbers — show as `[256 values]` with
+  the first few in a tooltip, instead of filling the table.
+
+The editor is [Ace](https://ace.c9.io), loaded from cdnjs at a pinned version
+with integrity hashes. If it cannot load — offline, or the CDN blocked — the
+page falls back to a plain text box and everything else still works; the
+completion indicator under the editor says which source is active. Two
+extensions were considered and not used: `fuzzycomplete` has no browser build,
+and the community `dplyr` extension is not available in DuckDB-WASM, so the tab
+now says plain **SQL**.
+
 ## LLM chat
 
 ```r
