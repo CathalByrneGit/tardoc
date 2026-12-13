@@ -1,7 +1,7 @@
 # tests/testthat/test-generate_tardoc_db.R
 #
 # Core-tier tests only: db_extensions = FALSE. The community extensions
-# (quackformers, faiss, duckdb_mcp) are downloaded
+# (subtoken, markdown, duckdb_mcp) are downloaded
 # from the DuckDB registry at build time and are not exercised here.
 
 skip_if_no_duckdb <- function() {
@@ -67,9 +67,9 @@ test_that("_meta exposes the wide capability flags view_tardoc_db reads", {
   meta <- with_con(db$path, function(con)
     DBI::dbGetQuery(con, "SELECT * FROM _meta LIMIT 1"))
   expect_equal(nrow(meta), 1L)
-  expect_true(all(c("has_fts", "has_embeddings", "has_faiss",
+  expect_true(all(c("has_fts", "has_embeddings", "has_markdown",
                     "has_mcp") %in% names(meta)))
-  expect_type(meta$has_faiss[1], "logical")
+  expect_type(meta$has_markdown[1], "logical")
 })
 
 test_that("community-extension capabilities are off when db_extensions = FALSE", {
@@ -78,7 +78,7 @@ test_that("community-extension capabilities are off when db_extensions = FALSE",
   meta <- with_con(db$path, function(con)
     DBI::dbGetQuery(con, "SELECT * FROM _meta LIMIT 1"))
   expect_false(meta$has_embeddings[1])
-  expect_false(meta$has_faiss[1])
+  expect_false(meta$has_markdown[1])
   expect_false(meta$has_mcp[1])
 })
 
@@ -88,17 +88,11 @@ test_that("_meta_detail records why each layer was skipped", {
   detail <- with_con(db$path, function(con)
     DBI::dbGetQuery(con, "SELECT * FROM _meta_detail ORDER BY capability"))
   expect_setequal(detail$capability,
-                  c("embeddings", "faiss", "fts", "mcp"))
+                  c("embeddings", "fts", "markdown", "mcp"))
   # Every unavailable capability carries a non-empty reason.
   off <- detail[!detail$available, ]
   expect_true(nrow(off) > 0)
   expect_false(any(is.na(off$reason)))
-})
-
-test_that("no FAISS sidecar is written without extensions", {
-  skip_if_no_duckdb()
-  db <- local_db()
-  expect_length(list.files(db$cfg$site_path, pattern = "\\.faiss$"), 0)
 })
 
 test_that("regenerating replaces rather than appends", {
@@ -110,13 +104,6 @@ test_that("regenerating replaces rather than appends", {
   n <- with_con(path, function(con)
     DBI::dbGetQuery(con, "SELECT COUNT(*) n FROM targets")$n)
   expect_equal(n, length(td$target_names))
-})
-
-test_that(".faiss_index_path lands beside the database", {
-  tmp <- withr::local_tempdir(); cfg <- mock_cfg(tmp)
-  p <- .faiss_index_path(cfg, "target_semantic")
-  expect_equal(dirname(p), cfg$site_path)
-  expect_equal(basename(p), "target_semantic.faiss")
 })
 
 test_that("a pipeline with no documented functions still builds", {

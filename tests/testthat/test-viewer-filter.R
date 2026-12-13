@@ -161,3 +161,17 @@ test_that("function nodes are drawn as triangles, targets are not", {
   # Only function nodes get the marker.
   expect_match(tpl, "if (n.kind === 'function') kids.unshift(fnTriangle());", fixed = TRUE)
 })
+
+test_that("the analytics page's script is a real module script, with safe SQL quoting", {
+  tpl <- paste(readLines(system.file("templates", "analytics.html", package = "tardoc"),
+                         warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  # `type=\"module\"` -- backslashes included -- is not a script type, so the
+  # browser skipped the whole page script and it sat on "Connecting" forever.
+  expect_match(tpl, '<script type="module">', fixed = TRUE)
+  expect_false(grepl('\\"', tpl, fixed = TRUE))
+  # A quote is escaped by doubling it; a backslash escapes nothing in SQL.
+  expect_match(tpl, "split(\"'\").join(\"''\")", fixed = TRUE)
+  expect_false(grepl("String.fromCharCode(92,39)", tpl, fixed = TRUE))
+  # The JSON fallback reads `db`, so it must not be local to init().
+  expect_match(tpl, "let conn = null, db = null", fixed = TRUE)
+})

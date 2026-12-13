@@ -35,13 +35,16 @@ generate_analytics_viewer <- function(cfg, pkg_name = "targets docs") {
 #' @param cfg         A site config list.
 #' @param token       Quack authentication token.
 #' @param quack_port  Port the Quack server is listening on.
-#' @param has_faiss   Logical. Whether the FAISS index was built.
+#' @param has_semantic Logical. Whether the server can answer semantic searches.
+#' @param has_sections Logical. Whether the database indexes notes and pages
+#'   as sections.
 #' @param llm_enabled Logical. Whether an LLM chat backend is available.
 #'
 #' @return Path to `_session_analytics.html` invisibly.
 #' @export
 inject_quack_session <- function(cfg, token, quack_port,
-                                  has_faiss = FALSE, llm_enabled = FALSE) {
+                                  has_semantic = FALSE, has_sections = FALSE,
+                                  llm_enabled = FALSE) {
   tpl  <- file.path(cfg$site_path, "analytics.html")
   if (!file.exists(tpl))
     stop("analytics.html not found. Run document_targets() first.")
@@ -49,7 +52,8 @@ inject_quack_session <- function(cfg, token, quack_port,
   html <- .read_text_utf8(tpl)
   html <- gsub("__QUACK_TOKEN__", token,                    html, fixed = TRUE)
   html <- gsub("__QUACK_PORT__",  as.character(quack_port), html, fixed = TRUE)
-  html <- gsub("__HAS_FAISS__",   tolower(has_faiss),       html, fixed = TRUE)
+  html <- gsub("__HAS_SEMANTIC__", tolower(has_semantic),   html, fixed = TRUE)
+  html <- gsub("__HAS_SECTIONS__", tolower(has_sections),   html, fixed = TRUE)
   html <- gsub("__LLM_ENABLED__", tolower(llm_enabled),     html, fixed = TRUE)
 
   out <- file.path(cfg$site_path, "_session_analytics.html")

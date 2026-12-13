@@ -180,7 +180,7 @@ test_that(".db_had_extensions reads the flags from a real database", {
   mk <- function(emb, faiss, mcp) {
     p <- tempfile(fileext = ".duckdb")
     con <- DBI::dbConnect(duckdb::duckdb(), p)
-    DBI::dbWriteTable(con, "_meta", data.frame(has_embeddings = emb, has_faiss = faiss, has_mcp = mcp))
+    DBI::dbWriteTable(con, "_meta", data.frame(has_embeddings = emb, has_markdown = faiss, has_mcp = mcp))
     DBI::dbDisconnect(con, shutdown = TRUE)
     p
   }

@@ -30,9 +30,9 @@ Any provider: \code{ellmer::chat_openai()}, \code{ellmer::chat_ollama("llama3.2"
 \code{NULL} (default) disables chat.}
 
 \item{db_extensions}{Logical. Install community DuckDB extensions when
-building \code{tardoc.duckdb}: \code{quackformers} (BERT semantic search), \code{faiss},
-\code{duckdb_mcp}. Slow on first run. Default
-\code{FALSE}.}
+building \code{tardoc.duckdb}: \code{subtoken} (semantic search; the model ships
+inside the extension), \code{markdown} (notes and pages as searchable sections)
+and \code{duckdb_mcp}. Slow on first run. Default \code{FALSE}.}
 
 \item{code_dirs}{Where the function code lives; see
 \code{\link[=document_targets]{document_targets()}}. \code{NULL} reads it from \verb{_targets.R}.}

@@ -218,9 +218,9 @@ view_wasm_analytics <- function(project_path = ".", site_dir = "tardoc") {
 #'   `"0.0.0.0"` (every interface) is for a trusted network and a deliberate
 #'   choice.
 #' @param db_extensions Logical. Install community DuckDB extensions when
-#'   building `tardoc.duckdb`: `quackformers` (BERT semantic search), `faiss`,
-#'   `duckdb_mcp`. Slow on first run. Default
-#'   `FALSE`.
+#'   building `tardoc.duckdb`: `subtoken` (semantic search; the model ships
+#'   inside the extension), `markdown` (notes and pages as searchable sections)
+#'   and `duckdb_mcp`. Slow on first run. Default `FALSE`.
 #' @param llm_chat     An ellmer `Chat` object for the chat interface.
 #'   Any provider: `ellmer::chat_openai()`, `ellmer::chat_ollama("llama3.2")`,
 #'   `ellmer::chat_anthropic()`, `ellmer::chat_openai_compatible(base_url)`.
@@ -273,29 +273,31 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
     stop("analytics.html not found. Run document_targets() first.")
 
   # Read capability flags
-  has_faiss <- FALSE
-  db_con    <- NULL
+  has_semantic <- FALSE
+  has_sections <- FALSE
+  db_con       <- NULL
   if (file.exists(db_path)) {
     tryCatch({
-      db_con    <- duckdb::dbConnect(duckdb::duckdb(), db_path, read_only = TRUE)
-      meta      <- DBI::dbGetQuery(db_con, "SELECT * FROM _meta LIMIT 1")
-      has_faiss <- isTRUE(meta$has_faiss[1])
+      db_con       <- duckdb::dbConnect(duckdb::duckdb(), db_path, read_only = TRUE)
+      meta         <- DBI::dbGetQuery(db_con, "SELECT * FROM _meta LIMIT 1")
+      has_semantic <- isTRUE(meta$has_embeddings[1])
+      has_sections <- isTRUE(meta$has_markdown[1])
     }, error = function(e) NULL)
   }
 
-  # A FAISS index is saved beside the database, not inside it. If the sidecars
-  # are missing (database built by an older tardoc, or files moved) semantic
-  # search cannot work, so drop the claim rather than serve a broken button.
-  faiss_paths <- character(0)
-  if (has_faiss) {
-    faiss_paths <- vapply(names(.faiss_indexes),
-                          function(i) .faiss_index_path(cfg, i), character(1))
-    faiss_paths <- faiss_paths[file.exists(faiss_paths)]
-    if (length(faiss_paths) < length(.faiss_indexes)) {
-      message("FAISS index files missing -- semantic search disabled.")
-      has_faiss   <- FALSE
-      faiss_paths <- character(0)
-    }
+  # Semantic search embeds the question, which the browser cannot do (its
+  # DuckDB has no subtoken), so the server answers it. If the extension will
+  # not load here, drop the claim rather than serve a button that fails.
+  if (has_semantic) {
+    loaded <- tryCatch({
+      DBI::dbExecute(db_con, "LOAD subtoken;")
+      TRUE
+    }, error = function(e) {
+      message("subtoken could not be loaded -- semantic search disabled: ",
+              conditionMessage(e))
+      FALSE
+    })
+    has_semantic <- loaded
   }
 
   # Configure chat
@@ -329,21 +331,8 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
     message("Starting Quack server on port ", quack_port, "...")
     quack_proc <- tryCatch(
       callr::r_bg(
-        func = function(db_path, token, quack_port, faiss_paths) {
+        func = function(db_path, token, quack_port) {
           con <- duckdb::dbConnect(duckdb::duckdb(), db_path, read_only = TRUE)
-          # The semantic-search query calls embed() and FAISS_SEARCH, so this
-          # serving connection needs both extensions loaded and the saved
-          # index restored -- neither carries over from the build connection.
-          if (length(faiss_paths)) {
-            try({
-              DBI::dbExecute(con, "LOAD quackformers;")
-              DBI::dbExecute(con, "LOAD faiss;")
-              for (idx in names(faiss_paths)) {
-                DBI::dbExecute(con, sprintf("CALL FAISS_LOAD('%s', '%s')",
-                                            idx, faiss_paths[[idx]]))
-              }
-            }, silent = TRUE)
-          }
           # quack is a core extension as of DuckDB 1.5.3; the nightly
           # repository no longer serves it (HTTP 403 for every platform).
           tryCatch(
@@ -361,7 +350,7 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
           # TRUE ends the process with the parent R session.
           repeat Sys.sleep(86400)
         },
-        args = list(db_path, token, quack_port, faiss_paths),
+        args = list(db_path, token, quack_port),
         supervise = TRUE
       ),
       error = function(e) {
@@ -374,17 +363,19 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
 
   session_path <- inject_quack_session(
     cfg, token, quack_port,
-    has_faiss   = has_faiss,
-    llm_enabled = !is.null(llm_chat)
+    has_semantic = has_semantic,
+    has_sections = has_sections,
+    llm_enabled  = !is.null(llm_chat)
   )
 
-  app <- .analytics_app(site_path, session_path, port, llm_chat, sql_log)
+  app <- .analytics_app(site_path, session_path, port, llm_chat, sql_log,
+                        sem_con = if (has_semantic) db_con)
 
   url <- paste0("http://localhost:", port)
   message("\nAnalytics viewer: ", url)
   if (!is.null(quack_proc)) message("Quack server:     quack:localhost:", quack_port)
   if (!is.null(llm_chat))   message("LLM chat:         enabled (", class(llm_chat)[1], ")")
-  if (has_faiss)            message("Semantic search:  enabled")
+  if (has_semantic)         message("Semantic search:  enabled")
   message("Press Ctrl+C to stop.\n")
 
   on.exit({
@@ -408,9 +399,12 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
 #' @param port The port the server listens on, which fixes the origins it trusts.
 #' @param llm_chat An ellmer `Chat`, or `NULL`.
 #' @param sql_log Environment collecting the SQL the chat ran.
+#' @param sem_con A read-only connection with `subtoken` loaded, or `NULL`;
+#'   when given, `POST /semantic` answers semantic-search questions with it.
 #' @return A list with a `call` function, as [httpuv::runServer()] expects.
 #' @keywords internal
-.analytics_app <- function(site_path, session_path, port, llm_chat, sql_log) {
+.analytics_app <- function(site_path, session_path, port, llm_chat, sql_log,
+                           sem_con = NULL) {
   # Answers only to pages this server itself served. "*" let any website the
   # user visited POST to /chat on localhost and spend their LLM credentials.
   allow_origin <- function(req) {
@@ -442,7 +436,19 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
                          "Access-Control-Allow-Headers" = "Content-Type"), req),
                   body = ""))
 
-    if (p == "/chat" && req$REQUEST_METHOD == "POST") {
+    if (p == "/semantic" && req$REQUEST_METHOD == "POST") {
+      # Same rule as /chat: a page from another origin does not get to query.
+      if (!is.null(req$HTTP_ORIGIN) && !.origin_allowed(req$HTTP_ORIGIN, port))
+        return(list(status = 403L, headers = list("Content-Type" = "text/plain"),
+                    body = "Forbidden origin."))
+      if (is.null(sem_con))
+        return(.json_resp(list(error = "Semantic search is not available.")))
+      tryCatch({
+        body <- jsonlite::fromJSON(rawToChar(req$rook.input$read()))
+        res  <- .semantic_search(sem_con, body$q)
+        .json_resp(list(cols = names(res), rows = res))
+      }, error = function(e) .json_resp(list(error = conditionMessage(e))))
+    } else if (p == "/chat" && req$REQUEST_METHOD == "POST") {
       # A request from another origin never reaches the model. Requests with no
       # Origin header (curl, same-origin GET-style fetches) are not browsers
       # acting for a stranger's page.
@@ -472,6 +478,40 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
   })
 
   app
+}
+
+#' Nearest targets, functions and document sections to a question
+#'
+#' Embeds `query` with `subtoken` and ranks every row that has an embedding by
+#' cosine similarity. The corpus is hundreds of rows, so this is an exact scan:
+#' no approximate index, nothing to build or keep in step with the database.
+#' The question is a bound parameter, never spliced into the SQL.
+#'
+#' @param con A connection to `tardoc.duckdb` with `subtoken` loaded.
+#' @param query The question, as text.
+#' @param n How many results to return.
+#' @return A data frame with `type`, `name`, `description` and `score`.
+#' @keywords internal
+.semantic_search <- function(con, query, n = 15L) {
+  query <- trimws(as.character(query)[1])
+  if (is.na(query) || !nzchar(query))
+    stop("Type a question to search for.", call. = FALSE)
+  tables <- DBI::dbGetQuery(con, "SELECT table_name FROM duckdb_tables()")$table_name
+  parts <- c(
+    "SELECT 'target' AS type, name, COALESCE(description, '') AS description, embedding FROM targets",
+    "SELECT 'function', name, COALESCE(description, ''), embedding FROM functions",
+    if ("doc_sections" %in% tables)
+      "SELECT 'section', page || ' > ' || title, substr(text, 1, 140), embedding FROM doc_sections"
+  )
+  sql <- sprintf(
+    "WITH q AS (SELECT subtoken_embed(?) AS v),
+     pool AS (%s)
+     SELECT type, name, description,
+            round(list_cosine_similarity(embedding, q.v), 3) AS score
+     FROM pool, q WHERE embedding IS NOT NULL
+     ORDER BY score DESC LIMIT %d",
+    paste(parts, collapse = " UNION ALL "), as.integer(n))
+  DBI::dbGetQuery(con, sql, params = list(query))
 }
 
 #' Expose the tardoc database as an MCP server for Claude Desktop / Claude Code
@@ -775,7 +815,8 @@ serve_tardoc_mcp <- function(project_path = ".", site_dir = "tardoc", port = 876
 #' Did the existing database have any community-extension layer?
 #'
 #' @param db_path The database file.
-#' @return `TRUE` if its `_meta` records embeddings, FAISS or MCP.
+#' @return `TRUE` if its `_meta` records embeddings, markdown sections or MCP
+#'   (or FAISS, in a database built by an older version).
 #' @keywords internal
 .db_had_extensions <- function(db_path) {
   if (!file.exists(db_path) || !requireNamespace("duckdb", quietly = TRUE)) return(FALSE)
@@ -783,6 +824,7 @@ serve_tardoc_mcp <- function(project_path = ".", site_dir = "tardoc", port = 876
     con <- DBI::dbConnect(duckdb::duckdb(), db_path, read_only = TRUE)
     on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
     m <- DBI::dbGetQuery(con, "SELECT * FROM _meta LIMIT 1")
-    any(isTRUE(m$has_embeddings[1]), isTRUE(m$has_faiss[1]), isTRUE(m$has_mcp[1]))
+    any(isTRUE(m$has_embeddings[1]), isTRUE(m$has_markdown[1]),
+        isTRUE(m$has_faiss[1]), isTRUE(m$has_mcp[1]))   # has_faiss: databases from older versions
   }, error = function(e) FALSE)
 }

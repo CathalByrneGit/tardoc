@@ -110,7 +110,7 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
     <input id="fts-i" class="sbi" type="search" placeholder="Full-text search&hellip;">
     <button class="sba p" onclick="runFts()">BM25 Search</button>
     <div id="sem-wrap" style="display:none">
-      <input id="sem-i" class="sbi" type="search" placeholder="Semantic (BERT)&hellip;" style="margin-top:4px">
+      <input id="sem-i" class="sbi" type="search" placeholder="Semantic&hellip;" style="margin-top:4px">
       <button class="sba o" onclick="runSemantic()">&#128269; Semantic</button>
     </div>
     <div class="ss">Quick queries</div>
@@ -191,13 +191,14 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
     </div>
   </div>
 </div>
-<script type=\"module\">
+<script type="module">
 const QUACK_TOKEN = '__QUACK_TOKEN__';
 const QUACK_PORT  = __QUACK_PORT__;
-const HAS_FAISS   = __HAS_FAISS__;
+const HAS_SEMANTIC = __HAS_SEMANTIC__;
+const HAS_SECTIONS = __HAS_SECTIONS__;
 const LLM_ENABLED = __LLM_ENABLED__;
 
-let conn = null, prefix = '';
+let conn = null, db = null, prefix = '';
 
 async function init() {
   const badge = document.getElementById('badge');
@@ -210,7 +211,7 @@ async function init() {
     const worker = new Worker(URL.createObjectURL(
       new Blob([`importScripts("${bundle.mainWorker}");`], {type:'text/javascript'})
     ));
-    const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
+    db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
     await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
     conn = await db.connect();
 
@@ -242,7 +243,7 @@ async function init() {
       chip.title = 'Quack attach failed: ' + (e && e.message ? e.message : e);
     }
 
-    if (HAS_FAISS) document.getElementById('sem-wrap').style.display = '';
+    if (HAS_SEMANTIC) document.getElementById('sem-wrap').style.display = '';
     if (!LLM_ENABLED) {
       document.getElementById('chat-disabled').style.display = '';
       document.getElementById('starters').style.display = 'none';
@@ -280,24 +281,54 @@ const rq = s => s.replace(/__P__/g, prefix);
 const runQ = s => { document.getElementById('sql-ed').value=rq(s).trim(); exec(rq(s)); };
 const runCustom = () => { const s=document.getElementById('sql-ed').value.trim(); if(s) exec(s); };
 
+// A string literal for SQL: quotes doubled, which is the only escape SQL has.
+// (A backslash, as used before, does not escape anything and let a quote
+// through into the statement.)
+const sqlStr = v => "'" + String(v).split("'").join("''") + "'";
+
 function runFts() {
   const q=document.getElementById('fts-i').value.trim(); if(!q) return;
-  const e=q.split(String.fromCharCode(39)).join(String.fromCharCode(92,39));
+  const e=sqlStr(q);
   const tp=(prefix+'targets').replace('.','_'), fp=(prefix+'functions').replace('.','_');
-  runQ(`SELECT * FROM (SELECT 'target' AS type,name,description,status,fts_main_${tp}.match_bm25(name,'${e}') AS score FROM __P__targets UNION ALL SELECT 'function' AS type,name,description,'' AS status,fts_main_${fp}.match_bm25(name,'${e}') AS score FROM __P__functions) t WHERE score IS NOT NULL ORDER BY score DESC`);
+  const dp=(prefix+'doc_sections').replace('.','_');
+  // Without the live database there are no BM25 indexes (a snapshot is plain
+  // tables), so fall back to a substring match rather than a broken query.
+  if (!prefix) {
+    const like = sqlStr('%' + q + '%');
+    return runQ(`SELECT 'target' AS type,name,description,status FROM targets WHERE name ILIKE ${like} OR description ILIKE ${like} OR command ILIKE ${like} UNION ALL SELECT 'function',name,description,'' FROM functions WHERE name ILIKE ${like} OR description ILIKE ${like} ORDER BY type,name`);
+  }
+  const sec = HAS_SECTIONS
+    ? ` UNION ALL SELECT 'section' AS type,page||' > '||title AS name,substr(text,1,140) AS description,kind AS status,fts_main_${dp}.match_bm25(id,${e}) AS score FROM __P__doc_sections`
+    : '';
+  runQ(`SELECT * FROM (SELECT 'target' AS type,name,description,status,fts_main_${tp}.match_bm25(name,${e}) AS score FROM __P__targets UNION ALL SELECT 'function' AS type,name,description,'' AS status,fts_main_${fp}.match_bm25(name,${e}) AS score FROM __P__functions${sec}) t WHERE score IS NOT NULL ORDER BY score DESC`);
 }
-function runSemantic() {
-  const q=document.getElementById('sem-i').value.trim(); if(!q||!HAS_FAISS) return;
-  const e=q.split(String.fromCharCode(39)).join(String.fromCharCode(92,39));
-  runQ(`SELECT t.name,t.description,t.status,row_number() OVER() rank FROM __P__targets t JOIN (SELECT UNNEST(FAISS_SEARCH('target_semantic',10,embed('${e}'))) rowid) i ON t.rowid=i.rowid ORDER BY rank`);
+// Embedding the question needs subtoken, which the browser's DuckDB does not
+// have, so the server that served this page does it (POST /semantic).
+async function runSemantic() {
+  const q=document.getElementById('sem-i').value.trim(); if(!q||!HAS_SEMANTIC) return;
+  document.getElementById('rmeta').textContent='';
+  document.getElementById('rtable').innerHTML='<div class="loading">Running&hellip;</div>';
+  const t0=performance.now();
+  try {
+    const r = await fetch('/semantic', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify({q})});
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    const rows = j.rows || [], ms=(performance.now()-t0).toFixed(0);
+    document.getElementById('rmeta').textContent=`${rows.length} rows · ${ms}ms`;
+    document.getElementById('rtable').innerHTML = rows.length ? tbl(j.cols,rows) :
+      '<p style="color:#9ca3af;padding:12px">No rows.</p>';
+  } catch(err) {
+    document.getElementById('rtable').innerHTML=`<div class="ebox">${String(err.message||err).replace(/</g,'&lt;')}</div>`;
+  }
 }
 function runUp() {
   const t=document.getElementById('lin-i').value.trim(); if(!t) return;
-  runQ(`WITH RECURSIVE up AS (SELECT from_target name,1 depth FROM __P__edges WHERE to_target='${t}' UNION ALL SELECT e.from_target,u.depth+1 FROM __P__edges e JOIN up u ON e.to_target=u.name WHERE u.depth<20) SELECT DISTINCT name,depth FROM up ORDER BY depth,name`);
+  runQ(`WITH RECURSIVE up AS (SELECT from_target AS name,1 AS depth FROM __P__edges WHERE to_target=${sqlStr(t)} UNION ALL SELECT e.from_target,u.depth+1 FROM __P__edges e JOIN up u ON e.to_target=u.name WHERE u.depth<20) SELECT DISTINCT name,depth FROM up ORDER BY depth,name`);
 }
 function runDown() {
   const t=document.getElementById('lin-i').value.trim(); if(!t) return;
-  runQ(`WITH RECURSIVE dn AS (SELECT to_target name,1 depth FROM __P__edges WHERE from_target='${t}' UNION ALL SELECT e.to_target,d.depth+1 FROM __P__edges e JOIN dn d ON e.from_target=d.name WHERE d.depth<20) SELECT DISTINCT name,depth FROM dn ORDER BY depth,name`);
+  runQ(`WITH RECURSIVE dn AS (SELECT to_target AS name,1 AS depth FROM __P__edges WHERE from_target=${sqlStr(t)} UNION ALL SELECT e.to_target,d.depth+1 FROM __P__edges e JOIN dn d ON e.from_target=d.name WHERE d.depth<20) SELECT DISTINCT name,depth FROM dn ORDER BY depth,name`);
 }
 
 async function exec(sql) {

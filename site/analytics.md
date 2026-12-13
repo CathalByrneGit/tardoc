@@ -104,16 +104,31 @@ browser console.
 
 Off by default. `db_extensions` is `FALSE`, so the first build installs no
 community extensions. Run `view_tardoc_db(db_extensions = TRUE)` once and, if
-`quackformers` and `faiss` can be installed, BERT embeddings (all-MiniLM-L6-v2,
-384-dim) and a HNSW32 FAISS index are stored in the database. "Find targets
-related to outlier removal" then works even when those words appear in no
-description.
+the extensions can be installed, the database gains embeddings and an index of
+your notes. "Find targets related to outlier removal" then works even when
+those words appear in no description.
 
 | Extension | Provides | Install |
 |---|---|---|
-| `quackformers` | BERT embeddings | `INSTALL quackformers FROM community` |
-| `faiss` | HNSW32 ANN index | `INSTALL faiss FROM community` |
+| `subtoken` | Embeddings for targets, functions and sections | `INSTALL subtoken FROM community` |
+| `markdown` | Notes and pages as one searchable row per section | `INSTALL markdown FROM community` |
 | `duckdb_mcp` | MCP server + config | `INSTALL duckdb_mcp FROM community` |
+
+`subtoken` carries its model inside the extension (256-dimension static
+embeddings), so nothing is downloaded at build or query time and no API key is
+involved. The corpus is hundreds of rows, so a search is an exact cosine scan,
+not an approximate index: there is nothing to build, save or keep in step with
+the database. (This replaces `quackformers`, which fetched a BERT model on
+first use, and `faiss`, whose community build lagged the DuckDB release.)
+
+The browser's DuckDB cannot embed a question, so the page asks the R server
+(`POST /semantic`, same-origin only, the question passed as a bound parameter)
+and shows the nearest targets, functions and note sections.
+
+`markdown` adds a `doc_sections` table built from `tardoc/notes/`, the target
+pages and the function pages: one row per heading, and one row for a page with
+no headings. Dependency-graph diagrams are dropped from the text. The sections
+get a full-text index and embeddings like everything else.
 
 Each step is wrapped in `tryCatch`. If an extension is unavailable the build
 continues, `_meta` records the flag, and `_meta_detail` records *why* the layer
@@ -123,27 +138,21 @@ was skipped:
 con <- duckdb::dbConnect(duckdb::duckdb(), "tardoc/tardoc.duckdb", read_only = TRUE)
 
 DBI::dbGetQuery(con, "SELECT * FROM _meta")
-#   has_fts  has_embeddings  has_faiss  has_mcp
-#      TRUE            TRUE       TRUE     TRUE
+#   has_fts  has_embeddings  has_markdown  has_mcp
+#      TRUE            TRUE          TRUE     TRUE
 
 DBI::dbGetQuery(con, "SELECT * FROM _meta_detail")
 #   capability  available  reason
 #   embeddings       TRUE  NA
-#   faiss            TRUE  NA
 #   fts              TRUE  NA
+#   markdown         TRUE  NA
 #   mcp              TRUE  NA
 ```
 
 After a plain `view_tardoc_db()` only `has_fts` is `TRUE` — FTS is a core DuckDB
 extension and the other three are community ones that `db_extensions` gates. A
 layer that did not build carries its reason instead of `NA`: the extension
-manager's own error, `requires embeddings` for FAISS when the embedding step
-failed, or `db_extensions = FALSE` when you never asked for it.
-
-The FAISS index is stored beside the database as `tardoc/*.faiss` rather than
-inside it — that is how the extension persists indexes. Keep those files next to
-the database; `view_tardoc_db()` reloads them on startup and disables semantic
-search if they are missing.
+manager's own error, or `db_extensions = FALSE` when you never asked for it.
 
 ## LLM chat
 

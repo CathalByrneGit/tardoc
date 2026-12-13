@@ -5,9 +5,9 @@
 #
 #   1. Always:   targets, functions, edges tables
 #   2. Always:   built-in FTS index
-#   3. Optional: quackformers  -> BERT embeddings (384-dim)
-#   4. Optional: faiss         -> HNSW32 ANN index on embeddings
-#   7. Optional: duckdb_mcp    -> install extension + write MCP config
+#   3. Optional: subtoken      -> embeddings (256-dim, model bundled, offline)
+#   4. Optional: markdown      -> notes and pages as searchable sections
+#   5. Optional: duckdb_mcp    -> install extension + write MCP config
 #   8. Always:   _meta (wide flags) + _meta_detail (flags plus skip reason)
 
 #' Generate the tardoc DuckDB analytics database
@@ -21,9 +21,9 @@
 #' @param function_names Character vector of function names.
 #' @param cfg            A site config list.
 #' @param db_extensions Logical. When `TRUE`, attempts to install community
-#'   extensions: `quackformers` (BERT embeddings), `faiss` (ANN index),
-#'   `duckdb_mcp`
-#'   (MCP server config). Each step is wrapped in `tryCatch`; a failure skips
+#'   extensions: `subtoken` (embeddings for semantic search; the model ships
+#'   inside the extension, so nothing else is downloaded), `markdown` (notes
+#'   and pages as searchable sections) and `duckdb_mcp` (MCP server config). Each step is wrapped in `tryCatch`; a failure skips
 #'   that layer and the reason is recorded in the `_meta_detail` table.
 #'   Default `FALSE` -- core tables and FTS only.
 #'
@@ -73,53 +73,48 @@ generate_tardoc_db <- function(targets_data, function_names, cfg,
     message("  and MCP support.")
   }
 
-  # ---- 3. Embeddings (quackformers) ----------------------------------------
+  # ---- 3. Embeddings (subtoken) --------------------------------------------
+  # subtoken ships its model inside the extension (static 256-dim embeddings),
+  # so nothing is downloaded at build time or query time. It replaces
+  # quackformers, which fetched a BERT model on first use and whose community
+  # build lagged the DuckDB release.
   has_embeddings <- FALSE
   emb_error <- if (!isTRUE(db_extensions)) "db_extensions = FALSE" else NA_character_
   if (isTRUE(db_extensions)) tryCatch({
-    message("  Installing quackformers (BERT embeddings)...")
-    DBI::dbExecute(con, "INSTALL quackformers FROM community; LOAD quackformers;")
+    message("  Installing subtoken (embeddings)...")
+    DBI::dbExecute(con, "INSTALL subtoken FROM community; LOAD subtoken;")
     DBI::dbExecute(con, "ALTER TABLE targets   ADD COLUMN embedding FLOAT[]")
     DBI::dbExecute(con, "ALTER TABLE functions ADD COLUMN embedding FLOAT[]")
-    DBI::dbExecute(con, "UPDATE targets   SET embedding = embed(COALESCE(description,'') || ' ' || command)")
-    DBI::dbExecute(con, "UPDATE functions SET embedding = embed(COALESCE(description,'') || ' ' || name)")
+    DBI::dbExecute(con, "UPDATE targets   SET embedding = subtoken_embed(name || ' ' || COALESCE(description,'') || ' ' || command)")
+    DBI::dbExecute(con, "UPDATE functions SET embedding = subtoken_embed(name || ' ' || COALESCE(description,''))")
     has_embeddings <- TRUE
     message("  Embeddings generated.")
   }, error = function(e) {
     emb_error <<- conditionMessage(e)
-    message("  quackformers unavailable: ", conditionMessage(e))
+    message("  subtoken unavailable: ", conditionMessage(e))
   })
 
-  # ---- 4. FAISS (semantic index) -------------------------------------------
-  has_faiss <- FALSE
-  faiss_error <- if (!isTRUE(db_extensions)) "db_extensions = FALSE"
-                 else if (!has_embeddings) "requires embeddings"
-                 else NA_character_
-  if (isTRUE(db_extensions) && has_embeddings) {
-    tryCatch({
-      message("  Installing faiss (HNSW32 index)...")
-      DBI::dbExecute(con, "INSTALL faiss FROM community; LOAD faiss;")
-      for (idx in names(.faiss_indexes)) {
-        tbl <- .faiss_indexes[[idx]]
-        DBI::dbExecute(con, sprintf(
-          "CALL FAISS_CREATE('%s', %d, 'IDMap,HNSW32')", idx, .embedding_dim))
-        DBI::dbExecute(con, sprintf(
-          "CALL FAISS_ADD((SELECT rowid, embedding FROM %s WHERE embedding IS NOT NULL), '%s')",
-          tbl, idx))
-        # A FAISS index lives in the extension, not in the .duckdb file. Without
-        # an explicit save it is discarded on disconnect and every later
-        # FAISS_SEARCH fails, so persist it to a sidecar next to the database.
-        DBI::dbExecute(con, sprintf(
-          "CALL FAISS_SAVE('%s', %s)", idx,
-          DBI::dbQuoteString(con, .faiss_index_path(cfg, idx))))
-      }
-      has_faiss <- TRUE
-      message("  FAISS indexes built and saved to ", cfg$site_path, ".")
-    }, error = function(e) {
-      faiss_error <<- conditionMessage(e)
-      message("  faiss unavailable: ", conditionMessage(e))
-    })
-  }
+  # ---- 4. Markdown sections --------------------------------------------------
+  # The notes and pages as one row per section, so what people wrote about the
+  # pipeline is searchable alongside the targets and functions themselves.
+  has_markdown <- FALSE
+  md_error <- if (!isTRUE(db_extensions)) "db_extensions = FALSE" else NA_character_
+  if (isTRUE(db_extensions)) tryCatch({
+    message("  Installing markdown (document sections)...")
+    DBI::dbExecute(con, "INSTALL markdown FROM community; LOAD markdown;")
+    .create_doc_sections(con, cfg)
+    if (has_fts)
+      DBI::dbExecute(con, "PRAGMA create_fts_index('doc_sections', 'id', 'title', 'text')")
+    if (has_embeddings) {
+      DBI::dbExecute(con, "ALTER TABLE doc_sections ADD COLUMN embedding FLOAT[]")
+      DBI::dbExecute(con, "UPDATE doc_sections SET embedding = subtoken_embed(title || ' ' || substr(text, 1, 2000))")
+    }
+    has_markdown <- TRUE
+    message("  Document sections indexed.")
+  }, error = function(e) {
+    md_error <<- conditionMessage(e)
+    message("  markdown unavailable: ", conditionMessage(e))
+  })
 
   # ---- 5. duckdb_mcp: install + write config --------------------------------
   has_mcp <- FALSE
@@ -139,9 +134,9 @@ generate_tardoc_db <- function(targets_data, function_names, cfg,
   # One row per capability, with the reason it is off. Recording the reason
   # means a FALSE flag is diagnosable instead of just mysterious.
   meta <- data.frame(
-    capability = c("fts", "embeddings", "faiss", "mcp"),
-    available  = c(has_fts, has_embeddings, has_faiss, has_mcp),
-    reason     = c(fts_error, emb_error, faiss_error, mcp_error),
+    capability = c("fts", "embeddings", "markdown", "mcp"),
+    available  = c(has_fts, has_embeddings, has_markdown, has_mcp),
+    reason     = c(fts_error, emb_error, md_error, mcp_error),
     stringsAsFactors = FALSE
   )
   DBI::dbWriteTable(con, "_meta_detail", meta, overwrite = TRUE)
@@ -150,15 +145,15 @@ generate_tardoc_db <- function(targets_data, function_names, cfg,
   # document, so it stays exactly as it was; _meta_detail carries the reasons.
   DBI::dbExecute(con, sprintf(
     "CREATE TABLE _meta AS SELECT %s AS has_fts, %s AS has_embeddings,
-     %s AS has_faiss, %s AS has_mcp",
-    tolower(has_fts), tolower(has_embeddings), tolower(has_faiss),
+     %s AS has_markdown, %s AS has_mcp",
+    tolower(has_fts), tolower(has_embeddings), tolower(has_markdown),
     tolower(has_mcp)
   ))
 
   message("tardoc.duckdb ready: ", db_path)
   message(sprintf(
-    "  FTS=%s  Embeddings=%s  FAISS=%s  MCP=%s",
-    has_fts, has_embeddings, has_faiss, has_mcp
+    "  FTS=%s  Embeddings=%s  Markdown=%s  MCP=%s",
+    has_fts, has_embeddings, has_markdown, has_mcp
   ))
 
   invisible(db_path)
@@ -233,24 +228,66 @@ generate_tardoc_db <- function(targets_data, function_names, cfg,
 }
 
 
-# Embedding width produced by quackformers' embed(); embed_jina() is 768.
-.embedding_dim <- 384L
+# One row per markdown section of the notes and the generated pages.
+#
+# `id` is unique (page + section) because the full-text index needs a key.
+# Dependency-graph (mermaid) fences are removed before the text is taken, and
+# sections left with nothing in them are dropped: a diagram only matches on
+# noise.
+.create_doc_sections <- function(con, cfg) {
+  dirs  <- c(cfg$notes_dir, cfg$functions_dir, cfg$targets_dir)
+  files <- unlist(lapply(dirs[dir.exists(dirs)], list.files, pattern = "\\.md$",
+                         recursive = TRUE, full.names = TRUE))
+  files <- normalizePath(files, winslash = "/", mustWork = FALSE)
+  site  <- normalizePath(cfg$site_path, winslash = "/", mustWork = FALSE)
 
-# FAISS index name -> source table.
-.faiss_indexes <- list(
-  target_semantic   = "targets",
-  function_semantic = "functions"
-)
+  if (!length(files)) {
+    DBI::dbExecute(con, "CREATE TABLE doc_sections (id VARCHAR, page VARCHAR,
+      kind VARCHAR, section_path VARCHAR, title VARCHAR, level INTEGER, text VARCHAR)")
+    return(invisible(0L))
+  }
+  list_sql <- paste0("[", paste(DBI::dbQuoteString(con, files), collapse = ", "), "]")
+  DBI::dbExecute(con, sprintf("
+    CREATE TABLE doc_sections AS
+    SELECT page || '#' || section_id AS id, page,
+           CASE WHEN page LIKE 'notes/%%' THEN 'note'
+                WHEN page LIKE 'functions/%%' THEN 'function'
+                ELSE 'target' END AS kind,
+           section_path, title, level, text
+    FROM (
+      SELECT substr(replace(filename, '\\', '/'), %d) AS page,
+             section_id, section_path, title, level,
+             md_to_text(body) AS text, body AS content
+      FROM (
+        SELECT *, regexp_replace(content, '(?s)```\\s*mermaid.*?```', '', 'g') AS body
+        FROM read_markdown_sections(%s, filename := true)
+      )
+    )
+    WHERE trim(content) <> ''",
+    nchar(site) + 2L, list_sql))
 
-#' Path of a persisted FAISS index sidecar
-#'
-#' @param cfg A site config list.
-#' @param idx FAISS index name.
-#' @return Absolute path to the index file.
-#' @keywords internal
-.faiss_index_path <- function(cfg, idx) {
-  file.path(cfg$site_path, paste0(idx, ".faiss"))
+  # A page with no heading at all -- an overview or a note written as plain
+  # prose -- has no sections, so it would vanish from the index. Take it whole.
+  have    <- DBI::dbGetQuery(con, "SELECT DISTINCT page FROM doc_sections")$page
+  rel     <- substring(files, nchar(site) + 2L)
+  missing <- files[!rel %in% have]
+  if (length(missing)) {
+    DBI::dbExecute(con, sprintf("
+      INSERT INTO doc_sections
+      SELECT page || '#', page,
+             CASE WHEN page LIKE 'notes/%%' THEN 'note'
+                  WHEN page LIKE 'functions/%%' THEN 'function'
+                  ELSE 'target' END,
+             '', regexp_replace(page, '^.*/|\\.md$', '', 'g'), 1, md_to_text(content)
+      FROM (SELECT substr(replace(filename, '\\', '/'), %d) AS page, content
+            FROM read_text(%s))
+      WHERE trim(content) <> ''",
+      nchar(site) + 2L,
+      paste0("[", paste(DBI::dbQuoteString(con, missing), collapse = ", "), "]")))
+  }
+  invisible(DBI::dbGetQuery(con, "SELECT count(*) n FROM doc_sections")$n)
 }
+
 
 # Empty-table schemas, so the viewer's queries resolve even when a pipeline has
 # no targets or no documented functions.
