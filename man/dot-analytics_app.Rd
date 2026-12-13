@@ -4,7 +4,14 @@
 \alias{.analytics_app}
 \title{The request handler behind \code{\link[=view_tardoc_db]{view_tardoc_db()}}}
 \usage{
-.analytics_app(site_path, session_path, port, llm_chat, sql_log)
+.analytics_app(
+  site_path,
+  session_path,
+  port,
+  llm_chat,
+  sql_log,
+  sem_con = NULL
+)
 }
 \arguments{
 \item{site_path}{The docs folder; the only place files are served from.}
@@ -16,6 +23,9 @@
 \item{llm_chat}{An ellmer \code{Chat}, or \code{NULL}.}
 
 \item{sql_log}{Environment collecting the SQL the chat ran.}
+
+\item{sem_con}{A read-only connection with \code{subtoken} loaded, or \code{NULL};
+when given, \code{POST /semantic} answers semantic-search questions with it.}
 }
 \value{
 A list with a \code{call} function, as \code{\link[httpuv:runServer]{httpuv::runServer()}} expects.

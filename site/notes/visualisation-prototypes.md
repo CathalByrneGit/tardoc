@@ -32,7 +32,7 @@ else markdown is read — that portability was worth keeping. The viewer ignores
 the fence's contents and replaces it with a React Flow graph built from the same
 data:
 
-![A target page: the mermaid fence replaced by a live local graph, with the centre target highlighted and a function node dashed](figures/viewer-local-graph.png)
+![A target page: the mermaid fence replaced by a live local graph, with the centre target highlighted and a function drawn as a triangle](figures/viewer-local-graph.png)
 
 So the full 3,488.9 KB is reclaimed, and the `.md` files lose nothing.
 
@@ -96,7 +96,7 @@ webpack bundle with React rolled in; tardoc does not need to.
 ## Function vertices
 
 `tar_network()` returns the functions each target calls as vertices in their own
-right, and they are now drawn — dashed border, blue label — behind a **show
+right, and they are now drawn — a blue triangle above the name — behind a **show
 functions** checkbox on the overview. Hidden by default: on a large pipeline
 they roughly double the node count, and the targets are usually what a reader is
 after. Clicking one opens its function page.

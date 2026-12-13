@@ -44,18 +44,20 @@ generate_search_index <- function(targets_data, function_names, cfg) {
 
   function_entries <- lapply(function_names, function(fn_name) {
     # Find which R file defines this function
-    r_files   <- .function_r_files(cfg)
-    src_file  <- .find_function_file(fn_name, r_files)
-    docs      <- if (!is.null(src_file)) {
+    # The roxygen description keeps the search index's own (first-sentence)
+    # shape; a function in another language carries its comment's first block.
+    src_file   <- .find_function_file(fn_name, .function_r_files(cfg))
+    docs       <- if (!is.null(src_file)) {
       suppressWarnings(get_fn_docs(fn_name, src_file))
     } else NULL
-    short_desc <- if (!is.null(docs)) .extract_description(docs) else ""
+    s          <- .function_summary(fn_name, cfg)
+    short_desc <- if (!is.null(docs)) .extract_description(docs) else s$description
 
     list(
       type        = "function",
       name        = fn_name,
       description = short_desc,
-      source_file = if (!is.null(src_file)) basename(src_file) else "",
+      source_file = s$source_file,
       file        = paste0("functions/", fn_name, ".md")
     )
   })

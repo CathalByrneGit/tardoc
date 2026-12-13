@@ -12,6 +12,7 @@ view_tardoc_db(
   llm_chat = NULL,
   db_extensions = FALSE,
   code_dirs = NULL,
+  code_languages = NULL,
   host = "127.0.0.1"
 )
 }
@@ -30,12 +31,15 @@ Any provider: \code{ellmer::chat_openai()}, \code{ellmer::chat_ollama("llama3.2"
 \code{NULL} (default) disables chat.}
 
 \item{db_extensions}{Logical. Install community DuckDB extensions when
-building \code{tardoc.duckdb}: \code{quackformers} (BERT semantic search), \code{faiss},
-\code{duckdb_mcp}. Slow on first run. Default
-\code{FALSE}.}
+building \code{tardoc.duckdb}: \code{subtoken} (semantic search; the model ships
+inside the extension), \code{markdown} (notes and pages as searchable sections)
+and \code{duckdb_mcp}. Slow on first run. Default \code{FALSE}.}
 
 \item{code_dirs}{Where the function code lives; see
 \code{\link[=document_targets]{document_targets()}}. \code{NULL} reads it from \verb{_targets.R}.}
+
+\item{code_languages}{Non-R languages to document; see
+\code{\link[=document_targets]{document_targets()}}.}
 
 \item{host}{Address the HTML server listens on. Default
 \code{"127.0.0.1"}: only this machine. The server answers chat requests with

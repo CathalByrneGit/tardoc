@@ -20,7 +20,8 @@ document_targets(
   reports = FALSE,
   check_outdated = TRUE,
   group_by = "auto",
-  code_dirs = NULL
+  code_dirs = NULL,
+  code_languages = NULL
 )
 }
 \arguments{
@@ -81,6 +82,11 @@ adds an option in the viewer -- the flat graph stays the default view.}
 \item{code_dirs}{Where the function code lives, when it is not in
 \verb{R/}: directories (searched recursively) and/or files. \code{NULL} reads them
 from the \code{tar_source()} calls in \verb{_targets.R}. See \code{\link[=build_site_config]{build_site_config()}}.}
+
+\item{code_languages}{Opt in to functions in other languages, parsed with
+tree-sitter: e.g. \code{c("python", "javascript")}. \code{NULL} (default) is R only.
+Needs the \code{duckdb} package and installs the \code{sitting_duck} extension on
+first use. See \code{\link[=build_site_config]{build_site_config()}}.}
 }
 \value{
 The \code{cfg} list, invisibly.

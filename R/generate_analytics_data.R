@@ -41,14 +41,12 @@ generate_analytics_data <- function(targets_data, function_names, cfg) {
   r_files <- .function_r_files(cfg)
 
   function_rows <- lapply(function_names, function(fn_name) {
-    src_file   <- .find_function_file(fn_name, r_files)
-    docs       <- if (!is.null(src_file)) suppressWarnings(get_fn_docs(fn_name, src_file)) else NULL
-    short_desc <- if (!is.null(docs)) .docs_description(docs) else ""
+    s <- .function_summary(fn_name, cfg, r_files)
 
     list(
       name        = fn_name,
-      description = short_desc,
-      source_file = if (!is.null(src_file)) basename(src_file) else "",
+      description = s$description,
+      source_file = s$source_file,
       notes       = read_note(fn_name, "functions", cfg)
     )
   })

@@ -91,11 +91,20 @@ distinction an error-only status cannot draw.
 
 ![A target page showing status, command, functions called and a local dependency graph](man/figures/viewer-target.png)
 
-Per target: status, last built, what it did on the last run, branching pattern,
-runtime, size, errors, warnings, the R command, the functions it calls, and a
-local dependency graph centred on that target with its immediate upstream and
-downstream neighbours. Functions appear with a dashed border and a `function`
-label; clicking any neighbour navigates to it.
+Per target: a status header first — a coloured pill (up to date, outdated,
+errored, not built), then when it was last built, runtime, size, branching and
+what it did on the last run, with the first line of the error for a failed
+target. Below it: the R command, the functions it calls, and a local dependency
+graph centred on that target with its immediate upstream and downstream
+neighbours. A function page's header says how many targets use it. The page's
+own Details table keeps only what the header does not show (format, repository,
+iteration, when they are not the defaults).
+
+On the graphs a target carries its state as a coloured stripe — green, amber,
+red — and *not built*, the state every target is in before a first run, is
+deliberately quiet, in the sidebar as well. Functions are triangles. A small
+legend under each graph says which is which; clicking any neighbour navigates
+to it.
 
 A target that produced a report gets an **Output** section with an **Open report**
 button — see [Publishing reports](publishing.html#sec:publishing-reports).

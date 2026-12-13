@@ -17,6 +17,10 @@ call.
 
 ## WASM analytics — no server
 
+**Try it now:** the [live example](example/wasm_analytics.html) is this page, running
+in your browser on the example pipeline — nothing to install. The documentation
+viewer links to it from its sidebar (**SQL analytics**), and it links back.
+
 ```r
 tardoc::view_wasm_analytics()
 ```
@@ -30,8 +34,8 @@ hosting, and for CI-generated documentation.
 
 What it adds over the static viewer:
 
-- **A full SQL editor** against `targets`, `functions` and `edges` tables
-- **dplyr syntax** — the dplyr DuckDB community extension is loaded automatically
+- **A SQL editor with autocomplete** against the `targets`, `functions` and `edges`
+  tables — see [The SQL editor](#sec:the-sql-editor)
 - **BM25 full-text search**, scoring by relevance rather than fuzzy matching
 - **Recursive lineage queries** — upstream or downstream at any depth
 - **Pre-built queries** — status summary, errored targets, most connected,
@@ -88,32 +92,51 @@ install. If the server does not come up it says why, and the viewer serves the
 JSON snapshot instead, with the reason on the **JSON** chip's tooltip and in the
 browser console.
 
-> **Quack needs a recent DuckDB WASM.** The viewer pins the newest stable
-> `@duckdb/duckdb-wasm` (1.32.0), which bundles DuckDB **1.4.3**. The `quack`
-> extension loads there, but the engine has no `quack` secret type, so
-> `CREATE SECRET (TYPE quack, …)` fails and the viewer falls back to JSON.
-> Verified working on DuckDB **1.5.5**, which today ships only in
-> `@duckdb/duckdb-wasm` prereleases. Until a stable release carries 1.5.3 or
-> newer, this tier serves the snapshot — rebuilt on every `view_tardoc_db()`
-> call, so it is current, just not live. The R-side server itself works: any
-> DuckDB 1.5.3+ client can attach to it. Evidence, and the one-line change to
-> make when a stable build ships, are in the
+> **Quack needs a matching DuckDB WASM.** The browser and the server must run
+> the same DuckDB engine, 1.5.3 or newer. The viewer pins the
+> `@duckdb/duckdb-wasm` prerelease `1.33.1-dev129.0`, whose engine (2.0.1)
+> matches the current R `duckdb` package; the newest *stable* build (1.32.0,
+> engine 1.4.3) cannot authenticate. If the engines differ the viewer says so on
+> the **JSON** chip and serves the snapshot — rebuilt on every
+> `view_tardoc_db()` call, so it is current, just not live. Evidence, and what
+> to change after upgrading `duckdb`, are in the
 > [Quack design note](notes/quack-remote-access.html).
 
 ### Semantic search
 
 Off by default. `db_extensions` is `FALSE`, so the first build installs no
 community extensions. Run `view_tardoc_db(db_extensions = TRUE)` once and, if
-`quackformers` and `faiss` can be installed, BERT embeddings (all-MiniLM-L6-v2,
-384-dim) and a HNSW32 FAISS index are stored in the database. "Find targets
-related to outlier removal" then works even when those words appear in no
-description.
+the extensions can be installed, the database gains embeddings and an index of
+your notes. "Find targets related to outlier removal" then works even when
+those words appear in no description.
 
 | Extension | Provides | Install |
 |---|---|---|
-| `quackformers` | BERT embeddings | `INSTALL quackformers FROM community` |
-| `faiss` | HNSW32 ANN index | `INSTALL faiss FROM community` |
+| `subtoken` | Embeddings for targets, functions and sections | `INSTALL subtoken FROM community` |
+| `markdown` | Notes and pages as one searchable row per section | `INSTALL markdown FROM community` |
 | `duckdb_mcp` | MCP server + config | `INSTALL duckdb_mcp FROM community` |
+
+`subtoken` carries its model inside the extension (256-dimension static
+embeddings), so nothing is downloaded at build or query time and no API key is
+involved. The corpus is hundreds of rows, so a search is an exact cosine scan,
+not an approximate index: there is nothing to build, save or keep in step with
+the database. (This replaces `quackformers`, which fetched a BERT model on
+first use, and `faiss`, whose community build lagged the DuckDB release.)
+
+The browser's DuckDB cannot embed a question, so the page asks the R server
+(`POST /semantic`, same-origin only, the question passed as a bound parameter)
+and shows the nearest targets, functions and note sections.
+
+`markdown` adds a `doc_sections` table built from `tardoc/notes/`, the target
+pages and the function pages: one row per heading, and one row for a page with
+no headings. Dependency-graph diagrams are dropped from the text. The sections
+get a full-text index and embeddings like everything else.
+
+> **Windows.** The community-extension layers (`subtoken`, `markdown`, and the
+> opt-in `sitting_duck` for non-R code) have been run on Linux and macOS. On the
+> Windows CI runner, loading them ended the R session, so they are not tested
+> there and I cannot say they work. Everything else, including the core
+> database and full-text search, is tested on Windows.
 
 Each step is wrapped in `tryCatch`. If an extension is unavailable the build
 continues, `_meta` records the flag, and `_meta_detail` records *why* the layer
@@ -123,27 +146,48 @@ was skipped:
 con <- duckdb::dbConnect(duckdb::duckdb(), "tardoc/tardoc.duckdb", read_only = TRUE)
 
 DBI::dbGetQuery(con, "SELECT * FROM _meta")
-#   has_fts  has_embeddings  has_faiss  has_mcp
-#      TRUE            TRUE       TRUE     TRUE
+#   has_fts  has_embeddings  has_markdown  has_mcp
+#      TRUE            TRUE          TRUE     TRUE
 
 DBI::dbGetQuery(con, "SELECT * FROM _meta_detail")
 #   capability  available  reason
 #   embeddings       TRUE  NA
-#   faiss            TRUE  NA
 #   fts              TRUE  NA
+#   markdown         TRUE  NA
 #   mcp              TRUE  NA
 ```
 
 After a plain `view_tardoc_db()` only `has_fts` is `TRUE` — FTS is a core DuckDB
 extension and the other three are community ones that `db_extensions` gates. A
 layer that did not build carries its reason instead of `NA`: the extension
-manager's own error, `requires embeddings` for FAISS when the embedding step
-failed, or `db_extensions = FALSE` when you never asked for it.
+manager's own error, or `db_extensions = FALSE` when you never asked for it.
 
-The FAISS index is stored beside the database as `tardoc/*.faiss` rather than
-inside it — that is how the extension persists indexes. Keep those files next to
-the database; `view_tardoc_db()` reloads them on startup and disables semantic
-search if they are missing.
+### The SQL editor
+
+Both analytics pages — the static WASM page and the live server page — share one
+query editor. It is a code editor, not a plain text area: syntax colouring, line
+numbers, bracket matching, and a completion popup that opens as you type.
+
+- **Completion** comes from two places. DuckDB's own `autocomplete` extension
+  (`sql_auto_complete`, loaded in the browser) knows the grammar, so it offers
+  keywords and functions in context; the attached database's catalog adds every
+  table and column, labelled with its type (`targets · VARCHAR`). After `FROM`
+  or `JOIN` you are offered tables, not columns. `Tab` or `Enter` accepts.
+- **`Ctrl+Enter`** (`Cmd+Enter` on a Mac) runs the query. **`Alt+Up` / `Alt+Down`**
+  walk back through the last thirty you ran, kept in your browser only.
+- The table names above the editor insert themselves when clicked, and the
+  quick queries on the left load their SQL into the editor so you can adjust
+  them.
+- Long list values — an embedding is 256 numbers — show as `[256 values]` with
+  the first few in a tooltip, instead of filling the table.
+
+The editor is [Ace](https://ace.c9.io), loaded from cdnjs at a pinned version
+with integrity hashes. If it cannot load — offline, or the CDN blocked — the
+page falls back to a plain text box and everything else still works; the
+completion indicator under the editor says which source is active. Two
+extensions were considered and not used: `fuzzycomplete` has no browser build,
+and the community `dplyr` extension is not available in DuckDB-WASM, so the tab
+now says plain **SQL**.
 
 ## LLM chat
 

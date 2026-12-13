@@ -10,7 +10,8 @@
 \item{db_path}{The database file.}
 }
 \value{
-\code{TRUE} if its \verb{_meta} records embeddings, FAISS or MCP.
+\code{TRUE} if its \verb{_meta} records embeddings, markdown sections or MCP
+(or FAISS, in a database built by an older version).
 }
 \description{
 Did the existing database have any community-extension layer?

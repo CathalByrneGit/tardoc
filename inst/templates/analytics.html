@@ -40,9 +40,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 #ew{padding:12px 16px;background:#fff;border-bottom:1px solid #e9ecef;flex-shrink:0}
 .mr{display:flex;gap:4px;margin-bottom:6px}
 .mb.active{background:#6d28d9;color:#fff;border-color:#6d28d9}
-#sql-ed{width:100%;height:68px;padding:8px;border:1px solid #dee2e6;border-radius:5px;
-        font-family:"SF Mono",Monaco,monospace;font-size:12px;resize:vertical;outline:none}
-#sql-ed:focus{border-color:#6d28d9}
 .rr{display:flex;align-items:center;gap:10px;margin-top:6px}
 #run-btn{padding:6px 16px;background:#6d28d9;color:#fff;border:none;border-radius:5px;
          font-size:12px;cursor:pointer;font-weight:500}
@@ -87,19 +84,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 #clr-btn{padding:8px 10px;background:none;border:1px solid #dee2e6;border-radius:20px;
           font-size:11px;color:#9ca3af;cursor:pointer}
 #clr-btn:hover{border-color:#6d28d9;color:#6d28d9}
-table{border-collapse:collapse;width:100%;font-size:12px}
-th{background:#f1f3f5;padding:6px 10px;text-align:left;border:1px solid #dee2e6;font-weight:600;white-space:nowrap}
-td{padding:5px 10px;border:1px solid #dee2e6;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-tr:hover td{background:#f8f9fa}
-.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600}
-.ok{background:#d1fae5;color:#065f46}.err{background:#fee2e2;color:#991b1b}.na{background:#f3f4f6;color:#6b7280}
+@media (max-width:760px){
+  #tabs{padding:0 8px;overflow-x:auto}
+  .tab{padding:10px 12px;white-space:nowrap}
+  .sg{grid-template-columns:1fr}
+  .msg{max-width:95%}
+}
 .ebox{background:#fee2e2;border:1px solid #fca5a5;border-radius:5px;padding:10px;font-size:12px;color:#991b1b;font-family:monospace;white-space:pre-wrap}
 .loading{color:#9ca3af;font-style:italic;padding:20px;text-align:center;font-size:13px}
 code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-family:monospace}
+{{include:sql_common.css}}
 </style>
 </head>
 <body>
 <div id="hdr">
+  <a id="back" href="viewer.html" title="Back to the documentation viewer">&larr; Viewer</a>
   <h1>&#128202; {{PKG_NAME}}</h1>
   <span class="chip" id="mode-chip">Quack</span>
   <span id="badge">Connecting&hellip;</span>
@@ -110,7 +109,7 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
     <input id="fts-i" class="sbi" type="search" placeholder="Full-text search&hellip;">
     <button class="sba p" onclick="runFts()">BM25 Search</button>
     <div id="sem-wrap" style="display:none">
-      <input id="sem-i" class="sbi" type="search" placeholder="Semantic (BERT)&hellip;" style="margin-top:4px">
+      <input id="sem-i" class="sbi" type="search" placeholder="Semantic&hellip;" style="margin-top:4px">
       <button class="sba o" onclick="runSemantic()">&#128269; Semantic</button>
     </div>
     <div class="ss">Quick queries</div>
@@ -132,17 +131,25 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
   </div>
   <div id="main">
     <div id="tabs">
-      <button class="tab active" onclick="showTab('sql')">SQL / dplyr</button>
+      <button class="tab active" onclick="showTab('sql')">SQL</button>
       <button class="tab"        onclick="showTab('chat')">&#129302; Chat</button>
     </div>
     <div id="sql-panel">
       <div id="ew">
-        <textarea id="sql-ed" spellcheck="false"
-          placeholder="SELECT * FROM targets LIMIT 10;&#10;-- dplyr syntax also works if extension loaded&#10;-- Ctrl+Enter to run"></textarea>
+        <div id="ed-card">
+          <div id="ed-bar">
+            <span class="ed-title">Query</span>
+            <span id="ed-tables"></span>
+            <span class="ed-keys"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run &middot; <kbd>Tab</kbd> complete &middot; <kbd>Alt</kbd>+<kbd>&uarr;</kbd> history</span>
+          </div>
+          <div id="sql-cm" style="display:none"></div>
+          <textarea id="sql-ed" spellcheck="false"
+            placeholder="SELECT * FROM targets LIMIT 10;&#10;-- Ctrl+Enter to run"></textarea>
+        </div>
         <div class="rr">
           <button id="run-btn" onclick="runCustom()" disabled>&#9654; Run</button>
           <span id="qt" style="font-size:11px;color:#6c7086"></span>
-          <span style="font-size:11px;color:#9ca3af;margin-left:auto">Ctrl+Enter</span>
+          <span id="ed-status" style="font-size:11px;color:#9ca3af;margin-left:auto"></span>
         </div>
       </div>
       <div id="res">
@@ -191,13 +198,23 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
     </div>
   </div>
 </div>
-<script type=\"module\">
+<script type="module">
 const QUACK_TOKEN = '__QUACK_TOKEN__';
 const QUACK_PORT  = __QUACK_PORT__;
-const HAS_FAISS   = __HAS_FAISS__;
+// The Quack protocol is only spoken between matching DuckDB engines, so the
+// browser build is pinned to the one that carries the engine the R server
+// runs (DuckDB 2.0.1). 1.33.1-dev129.0 is a prerelease: there is no stable
+// duckdb-wasm with a Quack-capable engine yet. If the server's engine is
+// different, the check below says so and the snapshot is served instead.
+const WASM_VERSION  = '1.33.1-dev129.0';
+const ENGINE_SERVER = '__ENGINE_VERSION__';
+const HAS_SEMANTIC = __HAS_SEMANTIC__;
+const HAS_SECTIONS = __HAS_SECTIONS__;
 const LLM_ENABLED = __LLM_ENABLED__;
 
-let conn = null, prefix = '';
+let conn = null, db = null, prefix = '', live = false;
+
+{{include:sql_common.js}}
 
 async function init() {
   const badge = document.getElementById('badge');
@@ -205,12 +222,12 @@ async function init() {
   badge.textContent = 'Connecting…'; badge.className = '';
   try {
     msg.style.display = 'none';  // status shown in badge only
-    const duckdb = await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm');
+    const duckdb = await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@' + WASM_VERSION + '/+esm');
     const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
     const worker = new Worker(URL.createObjectURL(
       new Blob([`importScripts("${bundle.mainWorker}");`], {type:'text/javascript'})
     ));
-    const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
+    db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
     await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
     conn = await db.connect();
 
@@ -221,14 +238,23 @@ async function init() {
     }
 
     try {
+      const here = (await conn.query('SELECT version() AS v')).toArray()[0].v;
+      if (ENGINE_SERVER && !ENGINE_SERVER.startsWith('__') && ENGINE_SERVER !== here)
+        throw new Error('Quack needs matching engines: this browser runs DuckDB ' + here +
+          ', the server runs ' + ENGINE_SERVER);
       // quack has been a core DuckDB extension since 1.5.3. It was previously
       // installed FROM core_nightly, which now returns 403 for every platform
       // and every engine version, so this attach could never succeed.
       try { await conn.query('LOAD quack;'); }
       catch { await conn.query('INSTALL quack; LOAD quack;'); }
       await conn.query(`CREATE SECRET qs (TYPE quack, TOKEN '${QUACK_TOKEN}');`);
-      await conn.query(`ATTACH 'quack:localhost:${QUACK_PORT}' AS tardoc (READ_ONLY);`);
-      prefix = 'tardoc.';
+      // No READ_ONLY option: DuckDB 2.0 refuses it for Quack databases. The
+      // server's own connection is read-only, so nothing can be written anyway.
+      await conn.query(`ATTACH 'quack:localhost:${QUACK_PORT}' AS tardoc;`);
+      // Make the attached database the default, so that the full-text macros
+      // (which refer to their tables unqualified) resolve against it too.
+      await conn.query('USE tardoc;');
+      live = true;
       badge.textContent = 'Quack'; badge.className = 'ok';
       document.getElementById('mode-chip').textContent = 'Quack';
     } catch (e) {
@@ -242,7 +268,8 @@ async function init() {
       chip.title = 'Quack attach failed: ' + (e && e.message ? e.message : e);
     }
 
-    if (HAS_FAISS) document.getElementById('sem-wrap').style.display = '';
+    if (HAS_SEMANTIC) document.getElementById('sem-wrap').style.display = '';
+    initEditor();   // not awaited: the page is usable with the plain box meanwhile
     if (!LLM_ENABLED) {
       document.getElementById('chat-disabled').style.display = '';
       document.getElementById('starters').style.display = 'none';
@@ -277,27 +304,54 @@ const Q = {
   all_f:     `SELECT name,description,source_file FROM __P__functions ORDER BY name`
 };
 const rq = s => s.replace(/__P__/g, prefix);
-const runQ = s => { document.getElementById('sql-ed').value=rq(s).trim(); exec(rq(s)); };
-const runCustom = () => { const s=document.getElementById('sql-ed').value.trim(); if(s) exec(s); };
+const runQ = s => { sqlSet(rq(s).trim()); exec(rq(s)); };
+const runCustom = () => { const s=sqlGet(); if(s) { rememberQuery(s); exec(s); } };
+
 
 function runFts() {
   const q=document.getElementById('fts-i').value.trim(); if(!q) return;
-  const e=q.split(String.fromCharCode(39)).join(String.fromCharCode(92,39));
-  const tp=(prefix+'targets').replace('.','_'), fp=(prefix+'functions').replace('.','_');
-  runQ(`SELECT * FROM (SELECT 'target' AS type,name,description,status,fts_main_${tp}.match_bm25(name,'${e}') AS score FROM __P__targets UNION ALL SELECT 'function' AS type,name,description,'' AS status,fts_main_${fp}.match_bm25(name,'${e}') AS score FROM __P__functions) t WHERE score IS NOT NULL ORDER BY score DESC`);
+  const e=sqlStr(q);
+  // Without the live database there are no BM25 indexes (a snapshot is plain
+  // tables), so fall back to a substring match rather than a broken query.
+  if (!live) {
+    const like = sqlStr('%' + q + '%');
+    return runQ(`SELECT 'target' AS type,name,description,status FROM targets WHERE name ILIKE ${like} OR description ILIKE ${like} OR command ILIKE ${like} UNION ALL SELECT 'function',name,description,'' FROM functions WHERE name ILIKE ${like} OR description ILIKE ${like} ORDER BY type,name`);
+  }
+  // The row is passed qualified (t.name): match_bm25 looks the document up by a
+  // column that is itself called `name`, so a bare `name` argument would be read
+  // as that inner column and return every row.
+  const sec = HAS_SECTIONS
+    ? ` UNION ALL SELECT 'section',s.page||' > '||s.title,substr(s.text,1,140),s.kind,fts_main_doc_sections.match_bm25(s.id,${e}) FROM doc_sections s`
+    : '';
+  runQ(`SELECT * FROM (SELECT 'target' AS type,t.name,t.description,t.status,fts_main_targets.match_bm25(t.name,${e}) AS score FROM targets t UNION ALL SELECT 'function',f.name,f.description,'',fts_main_functions.match_bm25(f.name,${e}) FROM functions f${sec}) x WHERE score IS NOT NULL ORDER BY score DESC`);
 }
-function runSemantic() {
-  const q=document.getElementById('sem-i').value.trim(); if(!q||!HAS_FAISS) return;
-  const e=q.split(String.fromCharCode(39)).join(String.fromCharCode(92,39));
-  runQ(`SELECT t.name,t.description,t.status,row_number() OVER() rank FROM __P__targets t JOIN (SELECT UNNEST(FAISS_SEARCH('target_semantic',10,embed('${e}'))) rowid) i ON t.rowid=i.rowid ORDER BY rank`);
+// Embedding the question needs subtoken, which the browser's DuckDB does not
+// have, so the server that served this page does it (POST /semantic).
+async function runSemantic() {
+  const q=document.getElementById('sem-i').value.trim(); if(!q||!HAS_SEMANTIC) return;
+  document.getElementById('rmeta').textContent='';
+  document.getElementById('rtable').innerHTML='<div class="loading">Running&hellip;</div>';
+  const t0=performance.now();
+  try {
+    const r = await fetch('/semantic', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify({q})});
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    const rows = j.rows || [], ms=(performance.now()-t0).toFixed(0);
+    document.getElementById('rmeta').textContent=`${rows.length} rows · ${ms}ms`;
+    document.getElementById('rtable').innerHTML = rows.length ? tbl(j.cols,rows) :
+      '<p style="color:#9ca3af;padding:12px">No rows.</p>';
+  } catch(err) {
+    document.getElementById('rtable').innerHTML=`<div class="ebox">${String(err.message||err).replace(/</g,'&lt;')}</div>`;
+  }
 }
 function runUp() {
   const t=document.getElementById('lin-i').value.trim(); if(!t) return;
-  runQ(`WITH RECURSIVE up AS (SELECT from_target name,1 depth FROM __P__edges WHERE to_target='${t}' UNION ALL SELECT e.from_target,u.depth+1 FROM __P__edges e JOIN up u ON e.to_target=u.name WHERE u.depth<20) SELECT DISTINCT name,depth FROM up ORDER BY depth,name`);
+  runQ(`WITH RECURSIVE up AS (SELECT from_target AS name,1 AS depth FROM __P__edges WHERE to_target=${sqlStr(t)} UNION ALL SELECT e.from_target,u.depth+1 FROM __P__edges e JOIN up u ON e.to_target=u.name WHERE u.depth<20) SELECT name,MIN(depth) AS depth FROM up GROUP BY name ORDER BY depth,name`);
 }
 function runDown() {
   const t=document.getElementById('lin-i').value.trim(); if(!t) return;
-  runQ(`WITH RECURSIVE dn AS (SELECT to_target name,1 depth FROM __P__edges WHERE from_target='${t}' UNION ALL SELECT e.to_target,d.depth+1 FROM __P__edges e JOIN dn d ON e.from_target=d.name WHERE d.depth<20) SELECT DISTINCT name,depth FROM dn ORDER BY depth,name`);
+  runQ(`WITH RECURSIVE dn AS (SELECT to_target AS name,1 AS depth FROM __P__edges WHERE from_target=${sqlStr(t)} UNION ALL SELECT e.to_target,d.depth+1 FROM __P__edges e JOIN dn d ON e.from_target=d.name WHERE d.depth<20) SELECT name,MIN(depth) AS depth FROM dn GROUP BY name ORDER BY depth,name`);
 }
 
 async function exec(sql) {
@@ -307,7 +361,7 @@ async function exec(sql) {
   const t0=performance.now();
   try {
     const r=await conn.query(sql), ms=(performance.now()-t0).toFixed(0);
-    const rows=r.toArray().map(x=>Object.fromEntries(r.schema.fields.map(f=>[f.name,x[f.name]])));
+    const rows=resultRows(r);
     const cols=r.schema.fields.map(f=>f.name);
     document.getElementById('rmeta').textContent=`${rows.length} rows · ${ms}ms`;
     document.getElementById('qt').textContent=ms+'ms';
@@ -318,18 +372,6 @@ async function exec(sql) {
   }
 }
 
-function tbl(cols,rows,max=500) {
-  let h='<div style="overflow-x:auto"><table><thead><tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>';
-  rows.slice(0,max).forEach(r=>{
-    h+='<tr>'+cols.map(c=>{
-      const v=r[c]==null?'':String(r[c]);
-      if(c==='status'){ const cl=v==='uptodate'?'ok':v==='errored'?'err':'na'; return `<td><span class="badge ${cl}">${v}</span></td>`; }
-      return `<td title="${v.replace(/"/g,'&quot;')}">${v}</td>`;
-    }).join('')+'</tr>';
-  });
-  if(rows.length>max) h+=`<tr><td colspan="${cols.length}" style="color:#9ca3af;text-align:center;padding:6px">&hellip;${rows.length-max} more</td></tr>`;
-  return h+'</tbody></table></div>';
-}
 
 
 function showTab(t) {
@@ -389,12 +431,13 @@ function useSc(btn) {
 function chatKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();} }
 function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
 
+
 document.getElementById('sql-ed').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter') runCustom();});
 document.getElementById('fts-i').addEventListener('keydown',e=>{if(e.key==='Enter') runFts();});
 document.getElementById('sem-i').addEventListener('keydown',e=>{if(e.key==='Enter') runSemantic();});
 document.getElementById('lin-i').addEventListener('keydown',e=>{if(e.key==='Enter') runUp();});
 
-Object.assign(window,{showTab,runQ,runFts,runSemantic,runCustom,runUp,runDown,sendChat,clearChat,useSc,chatKey,autoResize,Q});
+Object.assign(window,{insertSql,showTab,runQ,runFts,runSemantic,runCustom,runUp,runDown,sendChat,clearChat,useSc,chatKey,autoResize,Q});
 init();
 </script>
 </body>

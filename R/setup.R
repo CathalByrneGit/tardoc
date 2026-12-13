@@ -15,13 +15,24 @@
 #'   (searched recursively) and/or individual files, relative to
 #'   `project_path` or absolute. `NULL` (the default) reads them from the
 #'   `tar_source()` calls in `_targets.R`, so `tar_source("code")` is enough;
-#'   with none found it falls back to `"R"`. Only `.R` and `.r` files are read.
+#'   with none found it falls back to `"R"`. R files are always read; see
+#'   `code_languages` for other languages.
+#' @param code_languages Opt in to functions written in other languages.
+#'   `NULL` (the default) reads R only. A character vector such as
+#'   `c("python", "javascript")` also parses the files of those languages in
+#'   the code directories with tree-sitter (the `sitting_duck` DuckDB extension,
+#'   installed on first use; needs the `duckdb` package) and gives each function
+#'   a page with its leading comment or docstring and its source. They are not
+#'   linked to targets, which only ever call R. Supported: python, ruby, bash,
+#'   javascript, typescript, tsx, java, c, cpp, csharp, go, rust, php, kotlin,
+#'   swift, dart, zig, lua.
 #'
 #' @return A named list used as `cfg` throughout the package. `r_scripts_dir`
 #'   holds the resolved code locations -- a character vector, one or many.
 #' @export
 build_site_config <- function(project_path = ".", site_dir = "tardoc",
-                               repo_url = NULL, code_dirs = NULL) {
+                               repo_url = NULL, code_dirs = NULL,
+                               code_languages = NULL) {
   # winslash = "/" so every derived path uses one separator on all platforms:
   # these paths end up inside SQL string literals, JSON and HTML, and
   # file.path() would otherwise mix "\\" and "/" on Windows.
@@ -39,6 +50,7 @@ build_site_config <- function(project_path = ".", site_dir = "tardoc",
     notes_functions = file.path(site_path, "notes", "functions"),
     targets_store   = file.path(project_path, "_targets"),
     r_scripts_dir   = .resolve_code_dirs(project_path, code_dirs),
+    code_languages  = .check_code_languages(code_languages),
     repo_url        = if (!is.null(repo_url)) sub("/?$", "/", repo_url) else NULL
   )
 }

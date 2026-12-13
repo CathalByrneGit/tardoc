@@ -12,6 +12,9 @@
 generate_all_function_pages <- function(cfg) {
   r_files    <- .function_r_files(cfg)
   func_names <- character()
+  # A rerun without code_languages must not leave the last run's index behind.
+  if (!length(cfg$code_languages))
+    unlink(file.path(cfg$site_path, "functions_foreign.json"))
 
   for (file in r_files) {
     # One parse gives both the names and their verbatim source. This used to
@@ -66,6 +69,10 @@ generate_all_function_pages <- function(cfg) {
       func_names <- c(func_names, func_name)
     }
   }
+
+  # Opt-in: functions in other languages, parsed with tree-sitter.
+  if (length(cfg$code_languages))
+    func_names <- c(func_names, .generate_foreign_function_pages(cfg, taken = func_names))
 
   message(length(func_names), " function pages written.")
   invisible(func_names)

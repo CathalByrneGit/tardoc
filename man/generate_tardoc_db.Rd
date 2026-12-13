@@ -14,9 +14,9 @@ generate_tardoc_db(targets_data, function_names, cfg, db_extensions = FALSE)
 \item{cfg}{A site config list.}
 
 \item{db_extensions}{Logical. When \code{TRUE}, attempts to install community
-extensions: \code{quackformers} (BERT embeddings), \code{faiss} (ANN index),
-\code{duckdb_mcp}
-(MCP server config). Each step is wrapped in \code{tryCatch}; a failure skips
+extensions: \code{subtoken} (embeddings for semantic search; the model ships
+inside the extension, so nothing else is downloaded), \code{markdown} (notes
+and pages as searchable sections) and \code{duckdb_mcp} (MCP server config). Each step is wrapped in \code{tryCatch}; a failure skips
 that layer and the reason is recorded in the \verb{_meta_detail} table.
 Default \code{FALSE} -- core tables and FTS only.}
 }
