@@ -11,7 +11,7 @@
 
 \item{start, end}{The definition's first and last line.}
 
-\item{lang}{A language from \code{\link[=.code_languages]{.code_languages()}}.}
+\item{lang}{A language from \code{.code_languages()}.}
 }
 \value{
 The text with comment markers removed, or \code{""}.

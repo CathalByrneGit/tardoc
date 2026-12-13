@@ -173,7 +173,7 @@
 #'
 #' @param lines The file's lines.
 #' @param start,end The definition's first and last line.
-#' @param lang A language from [.code_languages()].
+#' @param lang A language from `.code_languages()`.
 #' @return The text with comment markers removed, or `""`.
 #' @keywords internal
 .foreign_doc <- function(lines, start, end, lang) {
