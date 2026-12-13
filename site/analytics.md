@@ -132,6 +132,12 @@ pages and the function pages: one row per heading, and one row for a page with
 no headings. Dependency-graph diagrams are dropped from the text. The sections
 get a full-text index and embeddings like everything else.
 
+> **Windows.** The community-extension layers (`subtoken`, `markdown`, and the
+> opt-in `sitting_duck` for non-R code) have been run on Linux and macOS. On the
+> Windows CI runner, loading them ended the R session, so they are not tested
+> there and I cannot say they work. Everything else, including the core
+> database and full-text search, is tested on Windows.
+
 Each step is wrapped in `tryCatch`. If an extension is unavailable the build
 continues, `_meta` records the flag, and `_meta_detail` records *why* the layer
 was skipped:

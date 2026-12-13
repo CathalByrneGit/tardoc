@@ -6,6 +6,7 @@
 
 skip_if_no_sitting_duck <- function() {
   skip_on_cran()
+  skip_on_os("windows")   # community extensions: see test-db-extensions.R
   skip_if_not_installed("duckdb")
   skip_if_not_installed("DBI")
   con <- .sitting_duck_connection()

@@ -6,6 +6,11 @@
 
 skip_if_no_extension <- function(...) {
   skip_on_cran()
+  # Installing and loading these community extensions ended the whole R session
+  # on the Windows CI runner (no error, the process just stopped), so they are
+  # not exercised there. The layers are opt-in and each step is wrapped in
+  # tryCatch, but a native crash is not something tryCatch can see.
+  skip_on_os("windows")
   skip_if_not_installed("duckdb")
   skip_if_not_installed("DBI")
   for (ext in c(...)) {
