@@ -8,7 +8,8 @@ build_site_config(
   project_path = ".",
   site_dir = "tardoc",
   repo_url = NULL,
-  code_dirs = NULL
+  code_dirs = NULL,
+  code_languages = NULL
 )
 }
 \arguments{
@@ -24,7 +25,18 @@ function and target pages. Default \code{NULL}.}
 (searched recursively) and/or individual files, relative to
 \code{project_path} or absolute. \code{NULL} (the default) reads them from the
 \code{tar_source()} calls in \verb{_targets.R}, so \code{tar_source("code")} is enough;
-with none found it falls back to \code{"R"}. Only \code{.R} and \code{.r} files are read.}
+with none found it falls back to \code{"R"}. R files are always read; see
+\code{code_languages} for other languages.}
+
+\item{code_languages}{Opt in to functions written in other languages.
+\code{NULL} (the default) reads R only. A character vector such as
+\code{c("python", "javascript")} also parses the files of those languages in
+the code directories with tree-sitter (the \code{sitting_duck} DuckDB extension,
+installed on first use; needs the \code{duckdb} package) and gives each function
+a page with its leading comment or docstring and its source. They are not
+linked to targets, which only ever call R. Supported: python, ruby, bash,
+javascript, typescript, tsx, java, c, cpp, csharp, go, rust, php, kotlin,
+swift, dart, zig, lua.}
 }
 \value{
 A named list used as \code{cfg} throughout the package. \code{r_scripts_dir}

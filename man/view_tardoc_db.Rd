@@ -12,6 +12,7 @@ view_tardoc_db(
   llm_chat = NULL,
   db_extensions = FALSE,
   code_dirs = NULL,
+  code_languages = NULL,
   host = "127.0.0.1"
 )
 }
@@ -36,6 +37,9 @@ and \code{duckdb_mcp}. Slow on first run. Default \code{FALSE}.}
 
 \item{code_dirs}{Where the function code lives; see
 \code{\link[=document_targets]{document_targets()}}. \code{NULL} reads it from \verb{_targets.R}.}
+
+\item{code_languages}{Non-R languages to document; see
+\code{\link[=document_targets]{document_targets()}}.}
 
 \item{host}{Address the HTML server listens on. Default
 \code{"127.0.0.1"}: only this machine. The server answers chat requests with

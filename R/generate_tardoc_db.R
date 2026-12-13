@@ -187,11 +187,9 @@ generate_tardoc_db <- function(targets_data, function_names, cfg,
 
   r_files <- .function_r_files(cfg)
   func_rows <- lapply(function_names, function(fn) {
-    src  <- .find_function_file(fn, r_files)
-    docs <- if (!is.null(src)) suppressWarnings(get_fn_docs(fn, src)) else NULL
-    desc <- if (!is.null(docs)) .docs_description(docs) else ""
-    data.frame(name = fn, description = desc,
-               source_file = if (!is.null(src)) basename(src) else "",
+    s <- .function_summary(fn, cfg, r_files)
+    data.frame(name = fn, description = s$description,
+               source_file = s$source_file,
                notes = read_note(fn, "functions", cfg),
                stringsAsFactors = FALSE)
   })
