@@ -175,3 +175,26 @@ test_that("the analytics page's script is a real module script, with safe SQL qu
   # The JSON fallback reads `db`, so it must not be local to init().
   expect_match(tpl, "let conn = null, db = null", fixed = TRUE)
 })
+
+test_that("the analytics page pins a Quack-capable WASM and checks the engines match", {
+  tpl <- paste(readLines(system.file("templates", "analytics.html", package = "tardoc"),
+                         warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  # The stable duckdb-wasm (engine 1.4.3) has no quack secret type.
+  expect_false(grepl("duckdb-wasm@1.32.0", tpl, fixed = TRUE))
+  expect_match(tpl, "const WASM_VERSION  = '1.33.1-dev129.0'", fixed = TRUE)
+  expect_match(tpl, "ENGINE_SERVER !== here", fixed = TRUE)
+  # DuckDB 2.0 refuses READ_ONLY on a Quack ATTACH.
+  expect_false(grepl("AS tardoc (READ_ONLY)", tpl, fixed = TRUE))
+  # BM25 macros resolve only when the attached database is the default one.
+  expect_match(tpl, "USE tardoc;", fixed = TRUE)
+})
+
+test_that("inject_quack_session passes the server's engine version to the page", {
+  tmp <- withr::local_tempdir(); cfg <- mock_cfg(tmp); setup_site_dirs(cfg)
+  writeLines("const E = '__ENGINE_VERSION__'; const S = __HAS_SEMANTIC__;",
+             file.path(cfg$site_path, "analytics.html"))
+  out <- inject_quack_session(cfg, "tok", 9494, has_semantic = TRUE, engine_version = "v2.0.1")
+  expect_match(paste(readLines(out), collapse = ""), "const E = 'v2.0.1'", fixed = TRUE)
+  out <- inject_quack_session(cfg, "tok", 9494)
+  expect_match(paste(readLines(out), collapse = ""), "const E = ''", fixed = TRUE)
+})

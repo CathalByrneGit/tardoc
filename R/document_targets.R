@@ -275,6 +275,7 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
   # Read capability flags
   has_semantic <- FALSE
   has_sections <- FALSE
+  engine       <- NA_character_
   db_con       <- NULL
   if (file.exists(db_path)) {
     tryCatch({
@@ -282,6 +283,7 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
       meta         <- DBI::dbGetQuery(db_con, "SELECT * FROM _meta LIMIT 1")
       has_semantic <- isTRUE(meta$has_embeddings[1])
       has_sections <- isTRUE(meta$has_markdown[1])
+      engine       <- DBI::dbGetQuery(db_con, "SELECT version() AS v")$v[1]
     }, error = function(e) NULL)
   }
 
@@ -365,6 +367,7 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
     cfg, token, quack_port,
     has_semantic = has_semantic,
     has_sections = has_sections,
+    engine_version = engine,
     llm_enabled  = !is.null(llm_chat)
   )
 

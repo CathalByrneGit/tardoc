@@ -194,11 +194,18 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
 <script type="module">
 const QUACK_TOKEN = '__QUACK_TOKEN__';
 const QUACK_PORT  = __QUACK_PORT__;
+// The Quack protocol is only spoken between matching DuckDB engines, so the
+// browser build is pinned to the one that carries the engine the R server
+// runs (DuckDB 2.0.1). 1.33.1-dev129.0 is a prerelease: there is no stable
+// duckdb-wasm with a Quack-capable engine yet. If the server's engine is
+// different, the check below says so and the snapshot is served instead.
+const WASM_VERSION  = '1.33.1-dev129.0';
+const ENGINE_SERVER = '__ENGINE_VERSION__';
 const HAS_SEMANTIC = __HAS_SEMANTIC__;
 const HAS_SECTIONS = __HAS_SECTIONS__;
 const LLM_ENABLED = __LLM_ENABLED__;
 
-let conn = null, db = null, prefix = '';
+let conn = null, db = null, prefix = '', live = false;
 
 async function init() {
   const badge = document.getElementById('badge');
@@ -206,7 +213,7 @@ async function init() {
   badge.textContent = 'Connecting…'; badge.className = '';
   try {
     msg.style.display = 'none';  // status shown in badge only
-    const duckdb = await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm');
+    const duckdb = await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@' + WASM_VERSION + '/+esm');
     const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
     const worker = new Worker(URL.createObjectURL(
       new Blob([`importScripts("${bundle.mainWorker}");`], {type:'text/javascript'})
@@ -222,14 +229,23 @@ async function init() {
     }
 
     try {
+      const here = (await conn.query('SELECT version() AS v')).toArray()[0].v;
+      if (ENGINE_SERVER && !ENGINE_SERVER.startsWith('__') && ENGINE_SERVER !== here)
+        throw new Error('Quack needs matching engines: this browser runs DuckDB ' + here +
+          ', the server runs ' + ENGINE_SERVER);
       // quack has been a core DuckDB extension since 1.5.3. It was previously
       // installed FROM core_nightly, which now returns 403 for every platform
       // and every engine version, so this attach could never succeed.
       try { await conn.query('LOAD quack;'); }
       catch { await conn.query('INSTALL quack; LOAD quack;'); }
       await conn.query(`CREATE SECRET qs (TYPE quack, TOKEN '${QUACK_TOKEN}');`);
-      await conn.query(`ATTACH 'quack:localhost:${QUACK_PORT}' AS tardoc (READ_ONLY);`);
-      prefix = 'tardoc.';
+      // No READ_ONLY option: DuckDB 2.0 refuses it for Quack databases. The
+      // server's own connection is read-only, so nothing can be written anyway.
+      await conn.query(`ATTACH 'quack:localhost:${QUACK_PORT}' AS tardoc;`);
+      // Make the attached database the default, so that the full-text macros
+      // (which refer to their tables unqualified) resolve against it too.
+      await conn.query('USE tardoc;');
+      live = true;
       badge.textContent = 'Quack'; badge.className = 'ok';
       document.getElementById('mode-chip').textContent = 'Quack';
     } catch (e) {
@@ -289,18 +305,19 @@ const sqlStr = v => "'" + String(v).split("'").join("''") + "'";
 function runFts() {
   const q=document.getElementById('fts-i').value.trim(); if(!q) return;
   const e=sqlStr(q);
-  const tp=(prefix+'targets').replace('.','_'), fp=(prefix+'functions').replace('.','_');
-  const dp=(prefix+'doc_sections').replace('.','_');
   // Without the live database there are no BM25 indexes (a snapshot is plain
   // tables), so fall back to a substring match rather than a broken query.
-  if (!prefix) {
+  if (!live) {
     const like = sqlStr('%' + q + '%');
     return runQ(`SELECT 'target' AS type,name,description,status FROM targets WHERE name ILIKE ${like} OR description ILIKE ${like} OR command ILIKE ${like} UNION ALL SELECT 'function',name,description,'' FROM functions WHERE name ILIKE ${like} OR description ILIKE ${like} ORDER BY type,name`);
   }
+  // The row is passed qualified (t.name): match_bm25 looks the document up by a
+  // column that is itself called `name`, so a bare `name` argument would be read
+  // as that inner column and return every row.
   const sec = HAS_SECTIONS
-    ? ` UNION ALL SELECT 'section' AS type,page||' > '||title AS name,substr(text,1,140) AS description,kind AS status,fts_main_${dp}.match_bm25(id,${e}) AS score FROM __P__doc_sections`
+    ? ` UNION ALL SELECT 'section',s.page||' > '||s.title,substr(s.text,1,140),s.kind,fts_main_doc_sections.match_bm25(s.id,${e}) FROM doc_sections s`
     : '';
-  runQ(`SELECT * FROM (SELECT 'target' AS type,name,description,status,fts_main_${tp}.match_bm25(name,${e}) AS score FROM __P__targets UNION ALL SELECT 'function' AS type,name,description,'' AS status,fts_main_${fp}.match_bm25(name,${e}) AS score FROM __P__functions${sec}) t WHERE score IS NOT NULL ORDER BY score DESC`);
+  runQ(`SELECT * FROM (SELECT 'target' AS type,t.name,t.description,t.status,fts_main_targets.match_bm25(t.name,${e}) AS score FROM targets t UNION ALL SELECT 'function',f.name,f.description,'',fts_main_functions.match_bm25(f.name,${e}) FROM functions f${sec}) x WHERE score IS NOT NULL ORDER BY score DESC`);
 }
 // Embedding the question needs subtoken, which the browser's DuckDB does not
 // have, so the server that served this page does it (POST /semantic).

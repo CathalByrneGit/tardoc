@@ -10,6 +10,7 @@ inject_quack_session(
   quack_port,
   has_semantic = FALSE,
   has_sections = FALSE,
+  engine_version = NA_character_,
   llm_enabled = FALSE
 )
 }
@@ -24,6 +25,10 @@ inject_quack_session(
 
 \item{has_sections}{Logical. Whether the database indexes notes and pages
 as sections.}
+
+\item{engine_version}{The DuckDB version the server runs (e.g. \code{"v2.0.1"}), or
+\code{NA}. The browser must run the same engine for Quack to attach, so the page
+compares the two and says so instead of failing obscurely.}
 
 \item{llm_enabled}{Logical. Whether an LLM chat backend is available.}
 }

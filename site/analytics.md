@@ -88,16 +88,14 @@ install. If the server does not come up it says why, and the viewer serves the
 JSON snapshot instead, with the reason on the **JSON** chip's tooltip and in the
 browser console.
 
-> **Quack needs a recent DuckDB WASM.** The viewer pins the newest stable
-> `@duckdb/duckdb-wasm` (1.32.0), which bundles DuckDB **1.4.3**. The `quack`
-> extension loads there, but the engine has no `quack` secret type, so
-> `CREATE SECRET (TYPE quack, …)` fails and the viewer falls back to JSON.
-> Verified working on DuckDB **1.5.5**, which today ships only in
-> `@duckdb/duckdb-wasm` prereleases. Until a stable release carries 1.5.3 or
-> newer, this tier serves the snapshot — rebuilt on every `view_tardoc_db()`
-> call, so it is current, just not live. The R-side server itself works: any
-> DuckDB 1.5.3+ client can attach to it. Evidence, and the one-line change to
-> make when a stable build ships, are in the
+> **Quack needs a matching DuckDB WASM.** The browser and the server must run
+> the same DuckDB engine, 1.5.3 or newer. The viewer pins the
+> `@duckdb/duckdb-wasm` prerelease `1.33.1-dev129.0`, whose engine (2.0.1)
+> matches the current R `duckdb` package; the newest *stable* build (1.32.0,
+> engine 1.4.3) cannot authenticate. If the engines differ the viewer says so on
+> the **JSON** chip and serves the snapshot — rebuilt on every
+> `view_tardoc_db()` call, so it is current, just not live. Evidence, and what
+> to change after upgrading `duckdb`, are in the
 > [Quack design note](notes/quack-remote-access.html).
 
 ### Semantic search

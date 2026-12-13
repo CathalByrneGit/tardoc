@@ -38,12 +38,16 @@ generate_analytics_viewer <- function(cfg, pkg_name = "targets docs") {
 #' @param has_semantic Logical. Whether the server can answer semantic searches.
 #' @param has_sections Logical. Whether the database indexes notes and pages
 #'   as sections.
+#' @param engine_version The DuckDB version the server runs (e.g. `"v2.0.1"`), or
+#'   `NA`. The browser must run the same engine for Quack to attach, so the page
+#'   compares the two and says so instead of failing obscurely.
 #' @param llm_enabled Logical. Whether an LLM chat backend is available.
 #'
 #' @return Path to `_session_analytics.html` invisibly.
 #' @export
 inject_quack_session <- function(cfg, token, quack_port,
                                   has_semantic = FALSE, has_sections = FALSE,
+                                  engine_version = NA_character_,
                                   llm_enabled = FALSE) {
   tpl  <- file.path(cfg$site_path, "analytics.html")
   if (!file.exists(tpl))
@@ -54,6 +58,8 @@ inject_quack_session <- function(cfg, token, quack_port,
   html <- gsub("__QUACK_PORT__",  as.character(quack_port), html, fixed = TRUE)
   html <- gsub("__HAS_SEMANTIC__", tolower(has_semantic),   html, fixed = TRUE)
   html <- gsub("__HAS_SECTIONS__", tolower(has_sections),   html, fixed = TRUE)
+  html <- gsub("__ENGINE_VERSION__", if (is.na(engine_version)) "" else engine_version,
+               html, fixed = TRUE)
   html <- gsub("__LLM_ENABLED__", tolower(llm_enabled),     html, fixed = TRUE)
 
   out <- file.path(cfg$site_path, "_session_analytics.html")

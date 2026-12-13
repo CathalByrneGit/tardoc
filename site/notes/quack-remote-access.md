@@ -47,35 +47,49 @@ exit bug.
 snapshot. The reason is now logged to the console and attached to the JSON
 chip's tooltip.
 
-## What still constrains it
+## What constrains it
 
-The client needs a DuckDB engine of **1.5.3 or newer**. Verified in a headless
-browser against a live Quack server:
+The client and the server must run **the same DuckDB engine**, and that engine
+must be **1.5.3 or newer**. Verified in a headless browser against a live Quack
+server running DuckDB 2.0.1 (the R `duckdb` package, newest on CRAN):
 
 | duckdb-wasm | engine | `LOAD quack` | `CREATE SECRET (TYPE quack)` | `ATTACH` |
 |---|---|---|---|---|
 | 1.32.0 (newest stable) | 1.4.3 | ok | **`Secret type 'quack' not found`** | — |
-| 1.33.1-dev64.0 | 1.5.5 | ok | ok | ok, rows returned |
+| 1.33.1-dev57.0 | 1.5.4 | ok | ok | **`Failed to deserialize`** (engine differs from the server's) |
+| 1.33.1-dev129.0 | 2.0.1 | ok | ok | ok — tables, sections and BM25 search all work |
 
-So the extension loads on 1.4.3 but the engine has no quack secret type, and
-there is no way to authenticate. `1.32.0` is the newest stable
-`@duckdb/duckdb-wasm`; every build carrying 1.5.x is a prerelease. The viewer
-stays on the stable pin, which means tier 3 currently serves the JSON snapshot
-— rebuilt on each `view_tardoc_db()` call, so current, just not live.
+Two things to know about the working row:
 
-The R-side server is unaffected: it is a normal Quack server, and any DuckDB
-1.5.3+ client can attach to it.
+- **It is a prerelease.** `1.32.0` is still the newest stable
+  `@duckdb/duckdb-wasm`; every build carrying a Quack-capable engine is a
+  prerelease. The viewer pins `1.33.1-dev129.0` exactly, so it cannot drift.
+- **`ATTACH` takes no `READ_ONLY` option.** DuckDB 2.0 refuses it for Quack
+  databases. The server's own connection is read-only, so nothing can be
+  written either way.
+
+Because the two sides must match, `view_tardoc_db()` tells the page which engine
+the server runs and the page compares it with its own before trying. A mismatch
+is reported on the **JSON** chip ("this browser runs DuckDB v1.4.3, the server
+runs v2.0.1") and the snapshot is served instead — rebuilt on each
+`view_tardoc_db()` call, so current, just not live. After upgrading the R
+`duckdb` package, pick the `duckdb-wasm` build whose engine matches and change
+`WASM_VERSION` in `inst/templates/analytics.html`.
+
+The R-side server is unaffected by any of this: it is a normal Quack server, and
+any DuckDB client of the same version can attach to it.
 
 ```r
 con <- duckdb::dbConnect(duckdb::duckdb())
 DBI::dbExecute(con, "INSTALL quack; LOAD quack;")
 DBI::dbExecute(con, "CREATE SECRET qs (TYPE quack, TOKEN '<token printed at startup>');")
-DBI::dbExecute(con, "ATTACH 'quack:localhost:9494' AS tardoc (READ_ONLY);")
+DBI::dbExecute(con, "ATTACH 'quack:localhost:9494' AS tardoc;")
 DBI::dbGetQuery(con, "SELECT name, status FROM tardoc.targets")
 ```
 
-When a stable duckdb-wasm ships 1.5.3 or newer, bumping the pin in
-`inst/templates/analytics.html` is the only change needed.
+Full-text search needs one more step: `USE tardoc;` after attaching. The BM25
+macros refer to their index tables unqualified, so they only resolve when the
+attached database is the default one. The viewer does this.
 
 ## How this was checked
 
