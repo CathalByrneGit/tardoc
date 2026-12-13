@@ -52,10 +52,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 .nav-item:hover{background:#313244}
 .nav-item.active{background:#313244;border-left-color:#cba6f7;color:#cba6f7}
 .badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;margin-left:8px}
-.badge-ok{background:#d1fae5;color:#065f46}
-.badge-err{background:#fee2e2;color:#991b1b}
-.badge-warn{background:#fef3c7;color:#92400e}
-.badge-na{background:#f3f4f6;color:#6b7280}
+.badge-ok{background:rgba(166,227,161,.16);color:#a6e3a1}
+.badge-err{background:rgba(243,139,168,.2);color:#f38ba8}
+.badge-warn{background:rgba(249,226,175,.18);color:#f9e2af}
+/* Not built is the neutral state, and often every row's state: recede. */
+.badge-na{background:transparent;color:#585b70;border:1px solid #3b3d52;
+          font-weight:500;padding:1px 7px}
 #main{flex:1;overflow:hidden;display:flex;flex-direction:column}
 #content-area{flex:1;overflow-y:auto;padding:32px 40px}
 #home-panel{max-width:900px;margin:0 auto}
@@ -66,6 +68,37 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 .stat-number{font-size:32px;font-weight:700;color:#6d28d9}
 .stat-label{font-size:13px;color:#6c7086;margin-top:4px}
 #page-content{max-width:900px;margin:0 auto;width:100%}
+/* Status header: what a build tool is asked first. */
+.stat-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin:14px 0 6px;
+  padding:14px 18px;background:#fff;border:1px solid #e9ecef;border-radius:10px;
+  border-left-width:5px}
+.stat-head.uptodate{border-left-color:#40a02b}
+.stat-head.errored{border-left-color:#d20f39}
+.stat-head.outdated{border-left-color:#df8e1d}
+.stat-head.unbuilt,.stat-head.function{border-left-color:#9ca0b0}
+.pill{display:inline-block;padding:3px 12px;border-radius:14px;font-size:13px;font-weight:700}
+.pill.uptodate{background:#d1f5d3;color:#1d6b13}
+.pill.errored{background:#fddde3;color:#a3092b}
+.pill.outdated{background:#fdeccd;color:#8a5a0a}
+.pill.unbuilt{background:#eceef2;color:#6c6f85;font-weight:600}
+.pill.function{background:#dde8ff;color:#2a4fb5}
+.stat-head .fact{display:flex;flex-direction:column;font-size:11px;color:#8c8fa1;
+  text-transform:uppercase;letter-spacing:.5px}
+.stat-head .fact b{font-size:15px;color:#1e1e2e;font-weight:600;text-transform:none;letter-spacing:0}
+.stat-err{margin:8px 0 0;padding:10px 14px;background:#fff1f3;border:1px solid #f5b8c4;
+  border-radius:8px;color:#7d0a22;font-size:13px;white-space:pre-wrap;
+  font-family:ui-monospace,Menlo,monospace}
+.graph-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:#6c7086;margin:6px 0 2px}
+.graph-legend .lg{display:inline-flex;align-items:center;gap:6px}
+.lg-box{display:inline-block;width:14px;height:10px;border-radius:2px;background:#3a3c54;
+  border:1px solid #5b5e7a;border-left-width:4px}
+.lg-box.uptodate{border-left-color:#40a02b}
+.lg-box.errored{border-left-color:#d20f39}
+.lg-box.outdated{border-left-color:#df8e1d}
+.lg-box.unbuilt{border-style:dashed;border-left-style:solid;border-left-color:#9ca0b0}
+.lg-box.cp{border-color:#8839ef;border-left-color:#8839ef;background:#e8dcfb}
+.lg svg{display:block}
+.ov-more{display:none}
 h1{font-size:24px;font-weight:600;margin-bottom:16px;color:#1e1e2e}
 h2{font-size:18px;font-weight:600;margin:24px 0 12px;color:#1e1e2e}
 h3{font-size:15px;font-weight:600;margin:16px 0 8px}
@@ -118,12 +151,13 @@ td{padding:8px 12px;border:1px solid #dee2e6}
 blockquote{border-left:4px solid #cba6f7;padding:8px 16px;
            background:#f5f3ff;margin:16px 0;color:#4c1d95;border-radius:0 6px 6px 0}
 a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
-.local-graph{height:260px;background:#1e1e2e;border:1px solid #313244;
+.local-graph{height:340px;background:#1e1e2e;border:1px solid #313244;
              border-radius:8px;margin:16px 0}
 .tnode.centre{border-color:#6d28d9;background:#3b2d63}
 .tnode.function{background:transparent;border:none;padding:2px 6px;text-align:center}
 .tnode.function .tri{display:block;margin:0 auto 3px}
-.tnode.function .tri polygon{fill:#313244;stroke:#89b4fa;stroke-width:1.6;stroke-linejoin:round}
+.tnode.function .tri polygon{fill:#2a2c42;stroke:#7aa2f7;stroke-width:1.4;stroke-linejoin:round}
+.tnode.function{opacity:.92}
 .tnode.function:hover .tri polygon,.react-flow__node.selected .tnode.function .tri polygon{stroke:#a78bfa}
 #rf-graph.cp-on .react-flow__node.cp .tnode.function .tri polygon{stroke:#cba6f7}
 .tnode.function .st{color:#89b4fa}
@@ -164,12 +198,15 @@ a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
 #rf-panel .open{display:inline-block;margin-top:16px;padding:7px 13px;border-radius:6px;
   background:#6d28d9;color:#fff;border:none;font-size:13px;cursor:pointer;font-weight:500}
 #rf-panel .open:hover{background:#a78bfa;color:#1e1e2e}
-.tnode{background:#313244;border:1px solid #45475a;border-radius:6px;padding:7px 11px;
-  min-width:132px;color:#cdd6f4;font-size:12.5px;line-height:1.35;cursor:pointer}
+.tnode{background:#3a3c54;border:1px solid #5b5e7a;border-left-width:4px;border-radius:6px;
+  padding:7px 11px;min-width:132px;color:#e6e9f7;font-size:13px;line-height:1.35;cursor:pointer}
 .tnode:hover{border-color:#a78bfa}
-.tnode.errored{border-color:#f38ba8}
-.tnode.outdated{border-color:#f9e2af}
-.tnode.unbuilt{border-style:dotted;opacity:.9}
+.tnode.uptodate{border-left-color:#a6e3a1}
+.tnode.errored{border-color:#f38ba8;border-left-color:#f38ba8}
+.tnode.outdated{border-color:#f9e2af;border-left-color:#f9e2af}
+.tnode.unbuilt{border-style:dashed;border-left-style:solid;border-left-color:#585b70;
+  background:#2e3045;border-color:#4a4d66}
+.tnode.unbuilt .nm{color:#bac2de}
 /* A collapsed group reads as a container, not a target. */
 .tnode.group{min-width:150px;border-width:2px;background:#232334}
 .tnode.group .nm{font-size:13px}
@@ -196,7 +233,7 @@ a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
 #since-body ul{margin:6px 0 14px;padding-left:20px;font-size:13px;line-height:1.7}
 #since-body h3{font-size:13px;margin:14px 0 4px}
 #since-body code{font-size:12px}
-.tnode .nm{font-weight:600}
+.tnode .nm{font-weight:650}
 .tnode .st{font-size:12px;font-weight:500;letter-spacing:.02em;color:#a6adc8;margin-top:2px}
 .tnode.uptodate .st{color:#a6e3a1}
 .tnode.errored .st{color:#f38ba8}
@@ -287,6 +324,17 @@ a.report-btn:hover{background:#5b21b6;text-decoration:none}
   #page-content table{display:block;overflow-x:auto}
   #code-modal{padding:12px}
   #rf-stage{height:min(52vh,420px)}
+  /* One compact header row: title and menu, then search. */
+  #sidebar-header{padding:8px 12px;gap:6px}
+  #search-box{padding:7px 10px;font-size:14px}
+  #home-overview.clampable:not(.open){max-height:150px;overflow:hidden;position:relative;margin-bottom:0}
+  #home-overview.clampable:not(.open)::after{content:'';position:absolute;left:0;right:0;bottom:0;
+    height:56px;background:linear-gradient(rgba(245,243,255,0),#f5f3ff)}
+  .ov-more{display:block;margin:6px 0 20px;background:none;border:none;color:#6d28d9;
+    font-size:14px;font-weight:600;padding:4px 0;cursor:pointer}
+  #home-overview.clampable.open{margin-bottom:0}
+  .stat-head{padding:12px 14px;gap:8px 16px}
+  .local-graph{height:280px}
 }
 </style>
 </head>
@@ -368,6 +416,7 @@ a.report-btn:hover{background:#5b21b6;text-decoration:none}
           </select></label>
         <button id="focus-clear" type="button">clear focus</button>
       </p>
+      <div id="graph-legend"></div>
       <div id="rf-stage">
         <div id="rf-graph"></div>
         <aside id="rf-panel" hidden aria-label="Target details"></aside>
@@ -527,6 +576,9 @@ const RFC = window.ReactFlow;
 const rce = React.createElement;
 const RF_BY_ID = {};
 (GRAPH.nodes || []).forEach(function (n) { RF_BY_ID[n.id] = n; });
+const HAS_FN_NODES = (GRAPH.nodes || []).some(function (n) { return n.kind === 'function'; });
+const HAS_CP_NODES = (GRAPH.nodes || []).some(function (n) { return n.on_critical_path; });
+
 
 function rfEsc(t) {
   return String(t == null ? '' : t)
@@ -538,8 +590,10 @@ function fmtBytes(b) {
   if (b == null || isNaN(b)) return null;
   const u = ['B', 'kB', 'MB', 'GB'];
   let i = 0, v = Number(b);
-  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
-  return (i === 0 ? v : v.toFixed(1)) + ' ' + u[i];
+  // Decimal, like the R side (.fmt_bytes) and tar_meta(): the page and the
+  // header then agree on a size.
+  while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
+  return (i === 0 ? v : parseFloat(v.toPrecision(3))) + ' ' + u[i];
 }
 
 function fmtSecs(sc) {
@@ -831,10 +885,11 @@ function renderLocalGraph(host, centre) {
     return {
       id: n.id,
       position: { x: p[1], y: p[2] },
-      data: { label: rce('div', { className: cls },
-        rce('div', { className: 'nm' }, n.label),
-        rce('div', { className: 'st' },
-            n.kind === 'function' ? 'function' : (n.status_label || n.status))) },
+      data: { label: rce.apply(null, ['div', { className: cls }].concat(
+        (n.kind === 'function' ? [fnTriangle()] : []),
+        [rce('div', { className: 'nm' }, n.label),
+         rce('div', { className: 'st' },
+             n.kind === 'function' ? 'function' : (n.status_label || n.status))])) },
       sourcePosition: RFC.Position.Right,
       targetPosition: RFC.Position.Left,
       style: { background: 'transparent', border: 'none', padding: 0, width: 'auto' }
@@ -1040,6 +1095,19 @@ function crumb(label, n) {
   const box = document.getElementById('home-overview');
   box.innerHTML = marked.parse(text);
   box.style.display = '';
+  // A long note would fill a phone's first screen before the numbers and the
+  // graph. On a narrow screen it is clamped with a way to read the rest; on a
+  // wide one the button stays hidden and nothing changes.
+  if (box.scrollHeight > 190) {
+    box.classList.add('clampable');
+    const more = document.createElement('button');
+    more.type = 'button'; more.className = 'ov-more'; more.textContent = 'Read more';
+    more.addEventListener('click', function () {
+      const open = box.classList.toggle('open');
+      more.textContent = open ? 'Show less' : 'Read more';
+    });
+    box.insertAdjacentElement('afterend', more);
+  }
 })();
 
 // Documentation coverage. R decides what counts as missing (see
@@ -1079,6 +1147,7 @@ function crumb(label, n) {
 })();
 
 if (GRAPH.nodes && GRAPH.nodes.length) {
+  document.getElementById('graph-legend').innerHTML = legendHtml(true);
   renderOverview(false);
   const fnBox = document.getElementById('show-functions');
   const anyFn = GRAPH.nodes.some(function (n) { return n.kind === 'function'; });
@@ -1372,6 +1441,69 @@ function targetHistoryHtml(name) {
     ' to ' + rfEsc(when[when.length - 1]) + '. Hover a point for its build time.</p>';
 }
 
+// ---- status header and legend -------------------------------------------
+function fmtWhen(t) {
+  if (!t) return null;
+  const d = new Date(String(t).replace(' ', 'T').replace(/ UTC$/, 'Z'));
+  return isNaN(d) ? String(t)
+    : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function statFact(label, value) {
+  return value == null || value === '' ? ''
+    : '<span class="fact">' + rfEsc(label) + '<b>' + rfEsc(value) + '</b></span>';
+}
+
+// The answer a build tool is asked first: did it run, when, how long, how big.
+// Built from the same node facts as the inspect panel; the page's own Details
+// table keeps only what is not shown here.
+function statHeadHtml(n) {
+  if (n.kind === 'function') {
+    const users = (n.downstream || []).filter(function (x) { return RF_BY_ID[x]; });
+    return '<div class="stat-head function"><span class="pill function">function</span>' +
+      statFact('Used by', users.length === 1 ? '1 target' : users.length + ' targets') + '</div>';
+  }
+  const err = (n.error || '').split('\n')[0];
+  return '<div class="stat-head ' + rfEsc(n.status) + '">' +
+    '<span class="pill ' + rfEsc(n.status) + '">' + rfEsc(n.status_label || n.status) + '</span>' +
+    statFact('Last built', fmtWhen(n.last_built)) +
+    statFact('Runtime', fmtSecs(n.seconds)) +
+    statFact('Size', fmtBytes(n.bytes)) +
+    statFact('Branches', n.branched ? (n.n_branches ? String(n.n_branches) : 'yes') : '') +
+    statFact('Last run', n.progress) +
+    (err ? statFact('Error', err.length > 90 ? err.slice(0, 90) + '...' : err) : '') +
+    '</div>';
+}
+
+// What the Details table says that the header now says: drop those rows, keep
+// the rest (format, repository, iteration -- shown only when not the default).
+function trimDetails(root) {
+  const h = Array.from(root.querySelectorAll('h2')).find(function (x) {
+    return x.textContent.trim() === 'Details';
+  });
+  const table = h && h.nextElementSibling;
+  if (!table || table.tagName !== 'TABLE') return;
+  const shown = ['Status', 'Last built', 'Last run', 'Branching', 'Runtime', 'Size'];
+  table.querySelectorAll('tbody tr').forEach(function (tr) {
+    const k = tr.children[0] && tr.children[0].textContent.trim();
+    if (shown.indexOf(k) >= 0) tr.remove();
+  });
+  if (!table.querySelector('tbody tr')) { table.remove(); h.remove(); }
+}
+
+function legendHtml(withCp) {
+  const tri = '<svg width="14" height="12" viewBox="0 0 26 22" aria-hidden="true">' +
+    '<polygon points="13,2 24,20 2,20" fill="#2a2c42" stroke="#7aa2f7" stroke-width="3"/></svg>';
+  const box = function (cls, text) {
+    return '<span class="lg"><i class="lg-box ' + cls + '"></i>' + text + '</span>';
+  };
+  return '<div class="graph-legend" aria-label="Legend">' +
+    box('uptodate', 'up to date') + box('outdated', 'outdated') +
+    box('errored', 'errored') + box('unbuilt', 'not built') +
+    (HAS_FN_NODES ? '<span class="lg">' + tri + 'function</span>' : '') +
+    (withCp && HAS_CP_NODES ? box('cp', 'critical path') : '') + '</div>';
+}
+
 function loadPage(type, name) {
   const key  = type + ':' + name;
   const page = PAGE_MAP[key];
@@ -1404,6 +1536,19 @@ function loadPage(type, name) {
   });
 
   enhanceCodeBlocks(contentEl, name);
+
+  const node = RF_BY_ID[name];
+  const h1 = contentEl.querySelector('h1');
+  if (node && h1 && (type === 'targets' || type === 'functions')) {
+    let anchor = h1;
+    if (anchor.nextElementSibling && anchor.nextElementSibling.tagName === 'BLOCKQUOTE')
+      anchor = anchor.nextElementSibling;
+    anchor.insertAdjacentHTML('afterend', statHeadHtml(node));
+    if (type === 'targets') trimDetails(contentEl);
+  }
+  contentEl.querySelectorAll('.local-graph').forEach(function (g) {
+    if (g.isConnected) g.insertAdjacentHTML('afterend', legendHtml(false));
+  });
 
   // A published report: the page's markdown link is relative to targets/, so
   // from the viewer it is one level up. Restyled as a button, in a new tab.
