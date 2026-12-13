@@ -138,7 +138,17 @@ generate_viewer <- function(targets_data, function_names, cfg,
     if (is.na(path) || !nzchar(path))
       stop("Template not found: inst/templates/", filename)
   }
-  .read_text_utf8(path)
+  tpl <- .read_text_utf8(path)
+
+  # `{{include:name}}` splices in another template file. The two analytics
+  # pages share one SQL editor, result table and badge stylesheet this way
+  # instead of each carrying (and each fixing) its own copy.
+  inc <- regmatches(tpl, gregexpr("\\{\\{include:[A-Za-z0-9_.-]+\\}\\}", tpl))[[1]]
+  for (tag in unique(inc)) {
+    name <- sub("\\}\\}$", "", sub("^\\{\\{include:", "", tag))
+    tpl  <- gsub(tag, .load_template(name), tpl, fixed = TRUE)
+  }
+  tpl
 }
 
 #' Shape the run history for the viewer

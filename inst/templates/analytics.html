@@ -10,9 +10,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 #hdr{background:#1e1e2e;color:#cdd6f4;padding:10px 20px;display:flex;align-items:center;
      gap:10px;flex-shrink:0;border-bottom:1px solid #313244}
 #hdr h1{font-size:14px;font-weight:600;color:#cba6f7}
-#back{font-size:12px;color:#9399b2;text-decoration:none;padding:3px 9px;border-radius:5px;
-      border:1px solid #313244}
-#back:hover{color:#cba6f7;border-color:#585b70}
 .chip{font-size:10px;color:#6c7086;background:#313244;padding:2px 8px;border-radius:4px}
 #badge{margin-left:auto;font-size:11px;padding:3px 10px;border-radius:4px;
        background:#78350f;color:#fef3c7}
@@ -43,28 +40,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 #ew{padding:12px 16px;background:#fff;border-bottom:1px solid #e9ecef;flex-shrink:0}
 .mr{display:flex;gap:4px;margin-bottom:6px}
 .mb.active{background:#6d28d9;color:#fff;border-color:#6d28d9}
-#ed-card{border:1px solid #313244;border-radius:8px;overflow:hidden;background:#282c34;
-         box-shadow:0 1px 3px rgba(30,30,46,.18)}
-#ed-card:focus-within{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.18)}
-#ed-bar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#1e1e2e;
-        border-bottom:1px solid #313244;font-size:11px;color:#6c7086}
-.ed-title{font-weight:600;color:#cba6f7;text-transform:uppercase;letter-spacing:.6px;font-size:10px}
-#ed-tables code{background:#313244;color:#a6adc8;border-radius:4px;padding:1px 6px;margin-right:4px;
-                cursor:pointer;font-size:11px}
-#ed-tables code:hover{color:#cba6f7}
-.ed-keys{margin-left:auto;white-space:nowrap}
-.ed-keys kbd{background:#313244;color:#a6adc8;border-radius:3px;padding:0 4px;font-size:10px;
-             font-family:inherit;border:1px solid #45475a}
-#sql-ed{display:block;width:100%;height:96px;padding:10px 12px;border:none;resize:vertical;outline:none;
-        background:#282c34;color:#e6e9f7;font-family:"SF Mono",Monaco,Menlo,Consolas,monospace;font-size:13px}
-#sql-cm{width:100%;font-size:13px;line-height:1.55}
-#sql-cm .ace_placeholder{color:#5c6370;font-style:italic;font-family:inherit}
-.ace_editor.ace_autocomplete{width:420px !important;border:1px solid #45475a;border-radius:6px;
-  box-shadow:0 8px 24px rgba(0,0,0,.35);background:#21252b;color:#abb2bf;font-size:12.5px}
-.ace_editor.ace_autocomplete .ace_marker-layer .ace_active-line{background:#3a3f4b}
-.ace_editor.ace_autocomplete .ace_completion-highlight{color:#c4a7ff;text-shadow:none}
-.ace_editor.ace_autocomplete .ace_line-hover{border:none;background:#2c313a}
-@media (max-width:760px){.ed-keys{display:none}#ed-bar{padding:5px 10px}}
 .rr{display:flex;align-items:center;gap:10px;margin-top:6px}
 #run-btn{padding:6px 16px;background:#6d28d9;color:#fff;border:none;border-radius:5px;
          font-size:12px;cursor:pointer;font-weight:500}
@@ -109,32 +84,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 #clr-btn{padding:8px 10px;background:none;border:1px solid #dee2e6;border-radius:20px;
           font-size:11px;color:#9ca3af;cursor:pointer}
 #clr-btn:hover{border-color:#6d28d9;color:#6d28d9}
-table{border-collapse:collapse;width:100%;font-size:12px}
-th{background:#f1f3f5;padding:6px 10px;text-align:left;border:1px solid #dee2e6;font-weight:600;white-space:nowrap}
-td{padding:5px 10px;border:1px solid #dee2e6;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-tr:hover td{background:#f8f9fa}
-.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600}
-.ok{background:#d1fae5;color:#065f46}.err{background:#fee2e2;color:#991b1b}
-.warn{background:#fef3c7;color:#92400e}
-/* Not built is the neutral state: quieter than the ones that need a look. */
-.na{background:transparent;color:#8c8fa1;border:1px solid #dee2e6;font-weight:500}
-th{position:sticky;top:0;z-index:1}
-tbody tr:nth-child(even) td{background:#fafbfc}
-td.num{text-align:right;font-variant-numeric:tabular-nums}
-td.list{color:#8c8fa1;font-style:italic}
 @media (max-width:760px){
-  #hdr{padding:8px 12px;flex-wrap:wrap}
-  #body{flex-direction:column}
-  #sb{width:100%;min-width:0;max-height:28vh;border-right:none;border-bottom:1px solid #313244}
   #tabs{padding:0 8px;overflow-x:auto}
   .tab{padding:10px 12px;white-space:nowrap}
-  #res{padding:8px}
   .sg{grid-template-columns:1fr}
   .msg{max-width:95%}
 }
 .ebox{background:#fee2e2;border:1px solid #fca5a5;border-radius:5px;padding:10px;font-size:12px;color:#991b1b;font-family:monospace;white-space:pre-wrap}
 .loading{color:#9ca3af;font-style:italic;padding:20px;text-align:center;font-size:13px}
 code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-family:monospace}
+{{include:sql_common.css}}
 </style>
 </head>
 <body>
@@ -255,6 +214,8 @@ const LLM_ENABLED = __LLM_ENABLED__;
 
 let conn = null, db = null, prefix = '', live = false;
 
+{{include:sql_common.js}}
+
 async function init() {
   const badge = document.getElementById('badge');
   const msg   = document.getElementById('init-msg');
@@ -343,19 +304,9 @@ const Q = {
   all_f:     `SELECT name,description,source_file FROM __P__functions ORDER BY name`
 };
 const rq = s => s.replace(/__P__/g, prefix);
-// The editor is Ace when it loads, and the plain textarea when it does not
-// (offline, or the CDN blocked): everything reads and writes through these two.
-let aceEd = null;
-const sqlGet = () => (aceEd ? aceEd.getValue() : document.getElementById('sql-ed').value).trim();
-const sqlSet = s => { if (aceEd) { aceEd.setValue(s, 1); } else document.getElementById('sql-ed').value = s; };
 const runQ = s => { sqlSet(rq(s).trim()); exec(rq(s)); };
 const runCustom = () => { const s=sqlGet(); if(s) { rememberQuery(s); exec(s); } };
-const insertSql = t => { if (aceEd) { aceEd.insert(t); aceEd.focus(); } else { const el=document.getElementById('sql-ed'); el.value += t; el.focus(); } };
 
-// A string literal for SQL: quotes doubled, which is the only escape SQL has.
-// (A backslash, as used before, does not escape anything and let a quote
-// through into the statement.)
-const sqlStr = v => "'" + String(v).split("'").join("''") + "'";
 
 function runFts() {
   const q=document.getElementById('fts-i').value.trim(); if(!q) return;
@@ -396,11 +347,11 @@ async function runSemantic() {
 }
 function runUp() {
   const t=document.getElementById('lin-i').value.trim(); if(!t) return;
-  runQ(`WITH RECURSIVE up AS (SELECT from_target AS name,1 AS depth FROM __P__edges WHERE to_target=${sqlStr(t)} UNION ALL SELECT e.from_target,u.depth+1 FROM __P__edges e JOIN up u ON e.to_target=u.name WHERE u.depth<20) SELECT DISTINCT name,depth FROM up ORDER BY depth,name`);
+  runQ(`WITH RECURSIVE up AS (SELECT from_target AS name,1 AS depth FROM __P__edges WHERE to_target=${sqlStr(t)} UNION ALL SELECT e.from_target,u.depth+1 FROM __P__edges e JOIN up u ON e.to_target=u.name WHERE u.depth<20) SELECT name,MIN(depth) AS depth FROM up GROUP BY name ORDER BY depth,name`);
 }
 function runDown() {
   const t=document.getElementById('lin-i').value.trim(); if(!t) return;
-  runQ(`WITH RECURSIVE dn AS (SELECT to_target AS name,1 AS depth FROM __P__edges WHERE from_target=${sqlStr(t)} UNION ALL SELECT e.to_target,d.depth+1 FROM __P__edges e JOIN dn d ON e.from_target=d.name WHERE d.depth<20) SELECT DISTINCT name,depth FROM dn ORDER BY depth,name`);
+  runQ(`WITH RECURSIVE dn AS (SELECT to_target AS name,1 AS depth FROM __P__edges WHERE from_target=${sqlStr(t)} UNION ALL SELECT e.to_target,d.depth+1 FROM __P__edges e JOIN dn d ON e.from_target=d.name WHERE d.depth<20) SELECT name,MIN(depth) AS depth FROM dn GROUP BY name ORDER BY depth,name`);
 }
 
 async function exec(sql) {
@@ -410,7 +361,7 @@ async function exec(sql) {
   const t0=performance.now();
   try {
     const r=await conn.query(sql), ms=(performance.now()-t0).toFixed(0);
-    const rows=r.toArray().map(x=>Object.fromEntries(r.schema.fields.map(f=>[f.name,x[f.name]])));
+    const rows=resultRows(r);
     const cols=r.schema.fields.map(f=>f.name);
     document.getElementById('rmeta').textContent=`${rows.length} rows · ${ms}ms`;
     document.getElementById('qt').textContent=ms+'ms';
@@ -421,26 +372,6 @@ async function exec(sql) {
   }
 }
 
-const escH = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const STATUS_CLASS = {uptodate:'ok', errored:'err', outdated:'warn'};
-function tbl(cols,rows,max=500) {
-  let h='<div style="overflow:auto;max-height:100%"><table><thead><tr>'+cols.map(c=>`<th>${escH(c)}</th>`).join('')+'</tr></thead><tbody>';
-  rows.slice(0,max).forEach(r=>{
-    h+='<tr>'+cols.map(c=>{
-      const raw=r[c];
-      // A long list (an embedding is 256 floats) is a summary, not a wall of numbers.
-      const isList = raw!=null && typeof raw==='object' && typeof raw.length==='number' && raw.length>12;
-      const v = isList ? `[${raw.length} values]` : (raw==null?'':String(raw));
-      if(isList){ const head=Array.from(raw).slice(0,6).map(x=>typeof x==='number'?x.toFixed(3):x).join(', ');
-        return `<td class="list" title="${escH(head)}, ...">${escH(v)}</td>`; }
-      if(c==='status' && v){ return `<td><span class="badge ${STATUS_CLASS[v]||'na'}">${escH(v)}</span></td>`; }
-      const num = v!=='' && /^-?\d+(\.\d+)?$/.test(v);
-      return `<td${num?' class="num"':''} title="${escH(v)}">${escH(v)}</td>`;
-    }).join('')+'</tr>';
-  });
-  if(rows.length>max) h+=`<tr><td colspan="${cols.length}" style="color:#9ca3af;text-align:center;padding:6px">&hellip;${rows.length-max} more</td></tr>`;
-  return h+'</tbody></table></div>';
-}
 
 
 function showTab(t) {
@@ -500,132 +431,6 @@ function useSc(btn) {
 function chatKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();} }
 function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
 
-
-// ---- SQL editor ------------------------------------------------------------
-// Ace (cdnjs, pinned, with integrity hashes): syntax colouring, line numbers,
-// bracket matching and a completion popup. If it cannot load -- offline, or the
-// CDN blocked -- the plain textarea above keeps working, so nothing depends on it.
-const ACE_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/ace/1.45.2/';
-const ACE_CORE = ['ace.min.js', 'sha384-tsCy4HuoyScWQNwmfWXbU0bsK3d5MzM8iMMBxPKtk281lcEQbi4mPmF0lf6QzW3s'];
-const ACE_MORE = [
-  ['mode-sql.min.js',           'sha384-1oZjryfJJCS6WVtfz96aYciWpEq09NOfRf1feDP408l/adUTAtoRfgYDlQLCiorI'],
-  ['ext-language_tools.min.js', 'sha384-UDaKs2rADv5JAQdkTHz9mub2NiEF3vXgSeC68gW6Dhk3W6Bo5ECCjoN/+im0qEeO'],
-  ['theme-one_dark.min.js',     'sha384-GrEGvjFNfhRs/zU0UvPQvA/yZHMea9S4u947s+T9hIqXZtf99euBO/BWuFO/P7CA']
-];
-function loadScript(file, integrity) {
-  return new Promise((resolve, reject) => {
-    const el = document.createElement('script');
-    el.src = ACE_BASE + file; el.integrity = integrity;
-    el.crossOrigin = 'anonymous'; el.referrerPolicy = 'no-referrer';
-    el.onload = resolve; el.onerror = () => reject(new Error('could not load ' + file));
-    document.head.appendChild(el);
-  });
-}
-
-// Completion: DuckDB's own `autocomplete` extension (sql_auto_complete) knows the
-// grammar, so it suggests keywords, functions and the attached catalog's tables
-// in context; the schema read from the catalog adds every table and column.
-let acAvailable = false, schemaItems = [];
-async function loadCompletionData() {
-  try { await conn.query('LOAD autocomplete;'); acAvailable = true; }
-  catch { try { await conn.query('INSTALL autocomplete; LOAD autocomplete;'); acAvailable = true; } catch {} }
-  try {
-    const r = await conn.query(`SELECT table_name, column_name, data_type FROM duckdb_columns()
-      WHERE database_name = current_database() AND schema_name = 'main' AND NOT internal
-      AND table_name NOT LIKE '\\_%' ESCAPE '\\' ORDER BY table_name, column_index`);
-    schemaItems = r.toArray().map(x => ({ t: String(x.table_name), c: String(x.column_name), d: String(x.data_type) }));
-  } catch {}
-}
-
-const dbCompleter = {
-  getCompletions: async function (editor, session, pos, prefix, callback) {
-    const out = [], seen = new Map();
-    // A catalog-aware label ("table", "targets · VARCHAR") beats the generic
-    // "name" DuckDB gives the same word.
-    const add = (item) => {
-      const k = item.value.toLowerCase(), have = seen.get(k);
-      if (!have) { seen.set(k, item); out.push(item); }
-      else if (have.meta === 'name' && item.meta !== 'name') have.meta = item.meta;
-    };
-    if (acAvailable) {
-      try {
-        const text = session.getTextRange({ start: { row: 0, column: 0 }, end: pos });
-        const r = await conn.query(`SELECT suggestion FROM sql_auto_complete(${sqlStr(text)}) LIMIT 60`);
-        r.toArray().forEach((row, i) => {
-          const v = String(row.suggestion);
-          add({ caption: v, value: v, score: 1000 - i,
-                meta: /^[A-Z_ ]+$/.test(v) ? 'keyword' : 'name' });
-        });
-      } catch {}
-    }
-    // After FROM / JOIN a table is wanted, not a column.
-    const before = session.getTextRange({ start: { row: 0, column: 0 }, end: pos });
-    const wantTable = /\b(from|join|into|update|table)\s+[\w.]*$/i.test(before);
-    const tables = new Set();
-    schemaItems.forEach(x => {
-      if (!tables.has(x.t)) { tables.add(x.t); add({ caption: x.t, value: x.t, meta: 'table', score: 600 }); }
-      if (!wantTable) add({ caption: x.c, value: x.c, meta: x.t + ' · ' + x.d, score: 500 });
-    });
-    callback(null, out);
-  }
-};
-
-const HIST_KEY = 'tardoc.sqlhistory';
-let histPos = -1;
-const loadHist = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch { return []; } };
-function rememberQuery(q) {
-  try {
-    const h = loadHist().filter(x => x !== q); h.unshift(q);
-    localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 30)));
-  } catch {}
-  histPos = -1;
-}
-function recallQuery(dir) {
-  const h = loadHist(); if (!h.length) return;
-  histPos = Math.max(0, Math.min(h.length - 1, histPos + dir));
-  sqlSet(h[histPos]);
-}
-
-async function initEditor() {
-  try {
-    await loadScript(...ACE_CORE);
-    await Promise.all(ACE_MORE.map(f => loadScript(...f)));
-    await loadCompletionData();
-    ace.config.set('basePath', ACE_BASE);
-    const host = document.getElementById('sql-cm'), box = document.getElementById('sql-ed');
-    const start = box.value;
-    host.style.display = ''; box.style.display = 'none';
-    const ed = ace.edit(host, {
-      mode: 'ace/mode/sql', theme: 'ace/theme/one_dark',
-      showPrintMargin: false, highlightActiveLine: true, useWorker: false,
-      tabSize: 2, useSoftTabs: true, wrap: true, minLines: 4, maxLines: 16,
-      fontFamily: '"SF Mono",Monaco,Menlo,Consolas,monospace',
-      placeholder: 'SELECT * FROM targets LIMIT 10;   -- Ctrl+Enter to run',
-      enableBasicAutocompletion: true, enableLiveAutocompletion: true,
-      liveAutocompletionDelay: 150, liveAutocompletionThreshold: 1
-    });
-    ed.completers = [dbCompleter];
-    ed.setValue(start, 1);
-    ed.commands.addCommand({ name: 'tardocRun', bindKey: { win: 'Ctrl-Enter', mac: 'Command-Enter' },
-                             exec: () => runCustom() });
-    ed.commands.addCommand({ name: 'tardocOlder', bindKey: { win: 'Alt-Up',   mac: 'Alt-Up' },
-                             exec: () => recallQuery(1) });
-    ed.commands.addCommand({ name: 'tardocNewer', bindKey: { win: 'Alt-Down', mac: 'Alt-Down' },
-                             exec: () => recallQuery(-1) });
-    aceEd = ed;
-
-    const tables = [...new Set(schemaItems.map(x => x.t))];
-    document.getElementById('ed-tables').innerHTML =
-      tables.map(t => `<code onclick="insertSql('${escH(t)}')" title="Insert ${escH(t)}">${escH(t)}</code>`).join('');
-    document.getElementById('ed-status').textContent =
-      acAvailable ? 'completion: DuckDB' : 'completion: schema';
-  } catch (e) {
-    console.warn('SQL editor unavailable, using the plain box:', e);
-    document.getElementById('sql-cm').style.display = 'none';
-    document.getElementById('sql-ed').style.display = '';
-    aceEd = null;
-  }
-}
 
 document.getElementById('sql-ed').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter') runCustom();});
 document.getElementById('fts-i').addEventListener('keydown',e=>{if(e.key==='Enter') runFts();});

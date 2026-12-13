@@ -163,8 +163,7 @@ test_that("function nodes are drawn as triangles, targets are not", {
 })
 
 test_that("the analytics page's script is a real module script, with safe SQL quoting", {
-  tpl <- paste(readLines(system.file("templates", "analytics.html", package = "tardoc"),
-                         warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  tpl <- .load_template("analytics.html")
   # `type=\"module\"` -- backslashes included -- is not a script type, so the
   # browser skipped the whole page script and it sat on "Connecting" forever.
   expect_match(tpl, '<script type="module">', fixed = TRUE)
@@ -177,8 +176,7 @@ test_that("the analytics page's script is a real module script, with safe SQL qu
 })
 
 test_that("the analytics page pins a Quack-capable WASM and checks the engines match", {
-  tpl <- paste(readLines(system.file("templates", "analytics.html", package = "tardoc"),
-                         warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  tpl <- .load_template("analytics.html")
   # The stable duckdb-wasm (engine 1.4.3) has no quack secret type.
   expect_false(grepl("duckdb-wasm@1.32.0", tpl, fixed = TRUE))
   expect_match(tpl, "const WASM_VERSION  = '1.33.1-dev129.0'", fixed = TRUE)

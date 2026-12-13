@@ -17,6 +17,10 @@ call.
 
 ## WASM analytics — no server
 
+**Try it now:** the [live example](example/wasm_analytics.html) is this page, running
+in your browser on the example pipeline — nothing to install. The documentation
+viewer links to it from its sidebar (**SQL analytics**), and it links back.
+
 ```r
 tardoc::view_wasm_analytics()
 ```
@@ -30,8 +34,8 @@ hosting, and for CI-generated documentation.
 
 What it adds over the static viewer:
 
-- **A full SQL editor** against `targets`, `functions` and `edges` tables
-- **dplyr syntax** — the dplyr DuckDB community extension is loaded automatically
+- **A SQL editor with autocomplete** against the `targets`, `functions` and `edges`
+  tables — see [The SQL editor](#sec:the-sql-editor)
 - **BM25 full-text search**, scoring by relevance rather than fuzzy matching
 - **Recursive lineage queries** — upstream or downstream at any depth
 - **Pre-built queries** — status summary, errored targets, most connected,
@@ -154,7 +158,8 @@ manager's own error, or `db_extensions = FALSE` when you never asked for it.
 
 ### The SQL editor
 
-The query box is a code editor, not a plain text area: syntax colouring, line
+Both analytics pages — the static WASM page and the live server page — share one
+query editor. It is a code editor, not a plain text area: syntax colouring, line
 numbers, bracket matching, and a completion popup that opens as you type.
 
 - **Completion** comes from two places. DuckDB's own `autocomplete` extension

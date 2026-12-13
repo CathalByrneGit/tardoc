@@ -11,6 +11,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 #hdr{background:#1e1e2e;color:#cdd6f4;padding:10px 20px;display:flex;align-items:center;
      gap:10px;flex-shrink:0;border-bottom:1px solid #313244}
 #hdr h1{font-size:14px;font-weight:600;color:#cba6f7}
+#snapshot-note code{background:#fde68a;color:#78350f}
 .chip{font-size:10px;color:#6c7086;background:#313244;padding:2px 8px;border-radius:4px}
 #badge{margin-left:auto;font-size:11px;padding:3px 10px;border-radius:4px;
        background:#78350f;color:#fef3c7;transition:all .2s}
@@ -40,9 +41,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 #ew{padding:12px 16px;background:#fff;border-bottom:1px solid #e9ecef;flex-shrink:0}
 .mr{display:flex;gap:4px;margin-bottom:6px}
 .mb.active{background:#6d28d9;color:#fff;border-color:#6d28d9}
-#sql-ed{width:100%;height:68px;padding:8px;border:1px solid #dee2e6;border-radius:5px;
-        font-family:"SF Mono",Monaco,monospace;font-size:12px;resize:vertical;outline:none}
-#sql-ed:focus{border-color:#6d28d9}
 .rr{display:flex;align-items:center;gap:10px;margin-top:6px}
 #run-btn{padding:6px 16px;background:#6d28d9;color:#fff;border:none;border-radius:5px;
          font-size:12px;cursor:pointer;font-weight:500}
@@ -50,19 +48,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 #qt{font-size:11px;color:#6c7086}
 #res{flex:1;overflow:auto;padding:12px 16px}
 #rmeta{font-size:11px;color:#6c7086;margin-bottom:6px}
-table{border-collapse:collapse;width:100%;font-size:12px}
-th{background:#f1f3f5;padding:6px 10px;text-align:left;
-   border:1px solid #dee2e6;font-weight:600;white-space:nowrap}
-td{padding:5px 10px;border:1px solid #dee2e6;max-width:340px;
-   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-tr:hover td{background:#f8f9fa}
-.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600}
-.ok{background:#d1fae5;color:#065f46}.err{background:#fee2e2;color:#991b1b}
-.na{background:#f3f4f6;color:#6b7280}
 .ebox{background:#fee2e2;border:1px solid #fca5a5;border-radius:5px;padding:10px;
       font-size:12px;color:#991b1b;font-family:monospace;white-space:pre-wrap}
 .loading{color:#9ca3af;font-style:italic;padding:20px;text-align:center;font-size:13px}
 code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-family:monospace}
+{{include:sql_common.css}}
 </style>
 </head>
 <body>
@@ -71,6 +61,7 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
 <script>const TARDOC = {{ANALYTICS_DATA}};</script>
 
 <div id="hdr">
+  <a id="back" href="viewer.html" title="Back to the documentation viewer">&larr; Viewer</a>
   <h1>&#128202; {{PKG_NAME}}</h1>
   <span class="chip">DuckDB WASM</span>
   <span class="chip">Snapshot</span>
@@ -109,12 +100,20 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
   <div id="main">
     <div id="sql-panel">
       <div id="ew">
-        <textarea id="sql-ed" spellcheck="false"
-          placeholder="SELECT * FROM targets LIMIT 10;&#10;-- dplyr syntax also works if extension loaded&#10;-- Ctrl+Enter to run"></textarea>
+        <div id="ed-card">
+          <div id="ed-bar">
+            <span class="ed-title">Query</span>
+            <span id="ed-tables"></span>
+            <span class="ed-keys"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run &middot; <kbd>Tab</kbd> complete &middot; <kbd>Alt</kbd>+<kbd>&uarr;</kbd> history</span>
+          </div>
+          <div id="sql-cm" style="display:none"></div>
+          <textarea id="sql-ed" spellcheck="false"
+            placeholder="SELECT * FROM targets LIMIT 10;&#10;-- Ctrl+Enter to run"></textarea>
+        </div>
         <div class="rr">
           <button id="run-btn" onclick="runCustom()" disabled>&#9654; Run</button>
           <span id="qt"></span>
-          <span style="font-size:11px;color:#9ca3af;margin-left:auto">Ctrl+Enter</span>
+          <span id="ed-status" style="font-size:11px;color:#9ca3af;margin-left:auto"></span>
         </div>
       </div>
       <div id="res">
@@ -130,6 +129,8 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
 const PKG_NAME  = {{PKG_NAME_JSON}};
 
 let conn = null;
+
+{{include:sql_common.js}}
 
 async function init() {
   const badge   = document.getElementById('badge');
@@ -170,13 +171,11 @@ async function init() {
       await conn.query("PRAGMA create_fts_index('functions','name','name','description')");
     } catch(e) { console.warn('FTS', e); }
 
-    // dplyr
-    try { await conn.query("INSTALL dplyr FROM community; LOAD dplyr;"); } catch {}
-
     badge.textContent = 'Ready'; badge.className = 'ok';
     initMsg.style.display = 'none';
     document.getElementById('run-btn').disabled = false;
     runQ(Q.status);
+    initEditor();   // not awaited: the page is usable with the plain box meanwhile
 
   } catch(e) {
     initMsg.textContent = 'Error: ' + e.message;
@@ -196,22 +195,24 @@ const Q = {
   all_f:     `SELECT name,description,source_file FROM functions ORDER BY name`
 };
 
-const runQ = s => { document.getElementById('sql-ed').value=s.trim(); exec(s); };
-const runCustom = () => { const s=document.getElementById('sql-ed').value.trim(); if(s) exec(s); };
+const runQ = s => { sqlSet(s.trim()); exec(s); };
+const runCustom = () => { const s=sqlGet(); if(s) { rememberQuery(s); exec(s); } };
 
-async function runFts() {
+function runFts() {
   const q=document.getElementById('fts-i').value.trim(); if(!q) return;
-  const e=q.replace(/'/g,"\'");
-  runQ(`SELECT * FROM (SELECT 'target' AS type,name,description,status,fts_main_targets.match_bm25(name,'${e}') AS score FROM targets UNION ALL SELECT 'function' AS type,name,description,'' AS status,fts_main_functions.match_bm25(name,'${e}') AS score FROM functions) t WHERE score IS NOT NULL ORDER BY score DESC`);
+  const e=sqlStr(q);
+  // The row is passed qualified (t.name): match_bm25 looks the document up by a
+  // column that is itself called `name`, so a bare `name` would be read as that.
+  runQ(`SELECT * FROM (SELECT 'target' AS type,t.name,t.description,t.status,fts_main_targets.match_bm25(t.name,${e}) AS score FROM targets t UNION ALL SELECT 'function',f.name,f.description,'',fts_main_functions.match_bm25(f.name,${e}) FROM functions f) x WHERE score IS NOT NULL ORDER BY score DESC`);
 }
 
 function runUp() {
   const t=document.getElementById('lin-i').value.trim(); if(!t) return;
-  runQ(`WITH RECURSIVE up AS (SELECT from_target name,1 depth FROM edges WHERE to_target='${t}' UNION ALL SELECT e.from_target,u.depth+1 FROM edges e JOIN up u ON e.to_target=u.name WHERE u.depth<20) SELECT DISTINCT name,depth FROM up ORDER BY depth,name`);
+  runQ(`WITH RECURSIVE up AS (SELECT from_target AS name,1 AS depth FROM edges WHERE to_target=${sqlStr(t)} UNION ALL SELECT e.from_target,u.depth+1 FROM edges e JOIN up u ON e.to_target=u.name WHERE u.depth<20) SELECT name,MIN(depth) AS depth FROM up GROUP BY name ORDER BY depth,name`);
 }
 function runDown() {
   const t=document.getElementById('lin-i').value.trim(); if(!t) return;
-  runQ(`WITH RECURSIVE dn AS (SELECT to_target name,1 depth FROM edges WHERE from_target='${t}' UNION ALL SELECT e.to_target,d.depth+1 FROM edges e JOIN dn d ON e.from_target=d.name WHERE d.depth<20) SELECT DISTINCT name,depth FROM dn ORDER BY depth,name`);
+  runQ(`WITH RECURSIVE dn AS (SELECT to_target AS name,1 AS depth FROM edges WHERE from_target=${sqlStr(t)} UNION ALL SELECT e.to_target,d.depth+1 FROM edges e JOIN dn d ON e.from_target=d.name WHERE d.depth<20) SELECT name,MIN(depth) AS depth FROM dn GROUP BY name ORDER BY depth,name`);
 }
 
 async function exec(sql) {
@@ -221,28 +222,15 @@ async function exec(sql) {
   const t0=performance.now();
   try {
     const r=await conn.query(sql), ms=(performance.now()-t0).toFixed(0);
-    const rows=r.toArray().map(x=>Object.fromEntries(r.schema.fields.map(f=>[f.name,x[f.name]])));
+    const rows=resultRows(r);
     const cols=r.schema.fields.map(f=>f.name);
     document.getElementById('rmeta').textContent=`${rows.length} rows · ${ms}ms`;
     document.getElementById('qt').textContent=ms+'ms';
     document.getElementById('rtable').innerHTML = rows.length ? tbl(cols,rows) :
       '<p style="color:#9ca3af;padding:12px">No rows.</p>';
   } catch(e) {
-    document.getElementById('rtable').innerHTML=`<div class="ebox">${e.message}</div>`;
+    document.getElementById('rtable').innerHTML=`<div class="ebox">${escH(e.message)}</div>`;
   }
-}
-
-function tbl(cols,rows,max=500) {
-  let h='<div style="overflow-x:auto"><table><thead><tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>';
-  rows.slice(0,max).forEach(r=>{
-    h+='<tr>'+cols.map(c=>{
-      const v=r[c]==null?'':String(r[c]);
-      if(c==='status'){ const cl=v==='uptodate'?'ok':v==='errored'?'err':'na'; return `<td><span class="badge ${cl}">${v}</span></td>`; }
-      return `<td title="${v.replace(/"/g,'&quot;')}">${v}</td>`;
-    }).join('')+'</tr>';
-  });
-  if(rows.length>max) h+=`<tr><td colspan="${cols.length}" style="color:#9ca3af;text-align:center;padding:6px">&hellip;${rows.length-max} more</td></tr>`;
-  return h+'</tbody></table></div>';
 }
 
 let eMode='sql';

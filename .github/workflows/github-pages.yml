@@ -108,8 +108,14 @@ jobs:
           file.copy("tardoc/viewer.html", "tardoc/index.html", overwrite = TRUE)
         shell: Rscript {0}
 
+      # analytics.html is the shell view_tardoc_db() fills in with a session
+      # token; with no server behind it, it only ever shows the snapshot. The
+      # page that works on a static site is wasm_analytics.html, so that is the
+      # one the demo ships (and the viewer's "SQL analytics" link points at).
       - name: Place the viewer under /example/
-        run: cp -r inst/examples/station-monitoring/tardoc/. site/example/
+        run: |
+          cp -r inst/examples/station-monitoring/tardoc/. site/example/
+          rm -f site/example/analytics.html
 
       # Pull requests get the whole site as a downloadable artifact instead of a
       # deployment, so a docs change can be read before it is published.

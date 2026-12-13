@@ -4,10 +4,7 @@
 # styling. The header and legend are built by plain JavaScript functions, so
 # they are run under node against a small graph.
 
-tpl_ui <- function(name = "viewer.html") {
-  paste(readLines(system.file("templates", name, package = "tardoc"),
-                  warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-}
+tpl_ui <- function(name = "viewer.html") .load_template(name)
 
 # Source of one top-level `function name(...) { ... }`, by brace matching.
 js_fn <- function(src, name) {
@@ -146,4 +143,38 @@ test_that("the SQL box is an editor with DuckDB-aware completion, and falls back
 test_that("long list values in a result are summarised, not printed", {
   a <- tpl_ui("analytics.html")
   expect_match(a, "`[${raw.length} values]`", fixed = TRUE)
+})
+
+test_that("both analytics pages share one editor, result table and stylesheet", {
+  a <- tpl_ui("analytics.html"); w <- tpl_ui("wasm_analytics.html")
+  for (page in list(a, w)) {
+    expect_false(grepl("{{include:", page, fixed = TRUE))          # fully expanded
+    expect_match(page, "const sqlStr", fixed = TRUE)
+    expect_match(page, "function initEditor()", fixed = TRUE)
+    expect_match(page, "function resultRows(r)", fixed = TRUE)
+    expect_match(page, "#ed-card{", fixed = TRUE)
+  }
+  # One copy of each, not one per page, in the source templates.
+  src <- function(f) paste(readLines(system.file("templates", f, package = "tardoc"), warn = FALSE), collapse = "\n")
+  expect_false(grepl("function initEditor", src("analytics.html"), fixed = TRUE))
+  expect_false(grepl("function initEditor", src("wasm_analytics.html"), fixed = TRUE))
+  expect_match(src("analytics.html"), "{{include:sql_common.js}}", fixed = TRUE)
+  expect_match(src("wasm_analytics.html"), "{{include:sql_common.js}}", fixed = TRUE)
+})
+
+test_that("the WASM page quotes its search and lineage input, and links back and across", {
+  w <- tpl_ui("wasm_analytics.html")
+  expect_false(grepl("replace(/'/g", w, fixed = TRUE))              # the no-op escape
+  expect_false(grepl("to_target='${t}'", w, fixed = TRUE))
+  expect_match(w, "to_target=${sqlStr(t)}", fixed = TRUE)
+  expect_match(w, "from_target AS name,1 AS depth", fixed = TRUE)     # bare alias does not parse
+  expect_match(w, "match_bm25(t.name,", fixed = TRUE)
+  expect_match(w, 'id="back" href="viewer.html"', fixed = TRUE)
+  v <- tpl_ui("viewer.html")
+  expect_match(v, 'id="nav-analytics" href="wasm_analytics.html"', fixed = TRUE)
+})
+
+test_that("a timestamp column is shown as a date, not epoch milliseconds", {
+  expect_match(tpl_ui("analytics.html"), "isoString|toISOString", ignore.case = TRUE)
+  expect_match(tpl_ui("wasm_analytics.html"), "/^Timestamp/.test(String(f.type))", fixed = TRUE)
 })
