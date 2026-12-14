@@ -11,7 +11,7 @@
 #' directly so the file opens as `file://` with no server required.
 #'
 #' @param analytics_data A list with `targets`, `functions` and `edges`, from
-#'   [.build_analytics_data()].
+#'   [.build_analytics_data()]. `docs` and `code` are added here.
 #' @param cfg            A site config list.
 #' @param pkg_name       Character. Project title.
 #'
@@ -19,6 +19,11 @@
 #' @export
 generate_wasm_viewer <- function(analytics_data, cfg, pkg_name = "targets docs") {
   tpl <- .load_template("wasm_analytics.html")
+
+  # The notes and pages, and any non-R code, ride along so the browser can search
+  # and parse them with its own copy of the markdown / sitting_duck extensions.
+  analytics_data$docs <- .embedded_docs(cfg)
+  analytics_data$code <- .embedded_code(cfg)
 
   # Embed the analytics data as a JS constant
   data_json <- jsonlite::toJSON(analytics_data, auto_unbox = TRUE)

@@ -229,9 +229,9 @@ generate_tardoc_db <- function(targets_data, function_names, cfg,
 # One row per markdown section of the notes and the generated pages.
 #
 # `id` is unique (page + section) because the full-text index needs a key.
-# Dependency-graph (mermaid) fences are removed before the text is taken, and
-# sections left with nothing in them are dropped: a diagram only matches on
-# noise.
+# Dependency-graph (mermaid) fences and HTML comments are removed before the text
+# is taken, and sections left with nothing in them are dropped: a diagram, or the
+# "this file is yours" stub in an unwritten note, only matches on noise.
 .create_doc_sections <- function(con, cfg) {
   dirs  <- c(cfg$notes_dir, cfg$functions_dir, cfg$targets_dir)
   files <- unlist(lapply(dirs[dir.exists(dirs)], list.files, pattern = "\\.md$",
@@ -257,11 +257,13 @@ generate_tardoc_db <- function(targets_data, function_names, cfg,
              section_id, section_path, title, level,
              md_to_text(body) AS text, body AS content
       FROM (
-        SELECT *, regexp_replace(content, '(?s)```\\s*mermaid.*?```', '', 'g') AS body
+        SELECT *, regexp_replace(
+                    regexp_replace(content, '(?s)```\\s*mermaid.*?```', '', 'g'),
+                    '(?s)<!--.*?-->', '', 'g') AS body
         FROM read_markdown_sections(%s, filename := true)
       )
     )
-    WHERE trim(content) <> ''",
+    WHERE regexp_matches(content, '\\S')",
     nchar(site) + 2L, list_sql))
 
   # A page with no heading at all -- an overview or a note written as plain
@@ -277,9 +279,10 @@ generate_tardoc_db <- function(targets_data, function_names, cfg,
                   WHEN page LIKE 'functions/%%' THEN 'function'
                   ELSE 'target' END,
              '', regexp_replace(page, '^.*/|\\.md$', '', 'g'), 1, md_to_text(content)
-      FROM (SELECT substr(replace(filename, '\\', '/'), %d) AS page, content
+      FROM (SELECT substr(replace(filename, '\\', '/'), %d) AS page,
+                   regexp_replace(content, '(?s)<!--.*?-->', '', 'g') AS content
             FROM read_text(%s))
-      WHERE trim(content) <> ''",
+      WHERE regexp_matches(content, '\\S')",
       nchar(site) + 2L,
       paste0("[", paste(DBI::dbQuoteString(con, missing), collapse = ", "), "]")))
   }

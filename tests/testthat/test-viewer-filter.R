@@ -179,7 +179,7 @@ test_that("the analytics page pins a Quack-capable WASM and checks the engines m
   tpl <- .load_template("analytics.html")
   # The stable duckdb-wasm (engine 1.4.3) has no quack secret type.
   expect_false(grepl("duckdb-wasm@1.32.0", tpl, fixed = TRUE))
-  expect_match(tpl, "const WASM_VERSION  = '1.33.1-dev129.0'", fixed = TRUE)
+  expect_match(tpl, "const WASM_VERSION = '1.33.1-dev129.0'", fixed = TRUE)   # shared script
   expect_match(tpl, "ENGINE_SERVER !== here", fixed = TRUE)
   # DuckDB 2.0 refuses READ_ONLY on a Quack ATTACH.
   expect_false(grepl("AS tardoc (READ_ONLY)", tpl, fixed = TRUE))

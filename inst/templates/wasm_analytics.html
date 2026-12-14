@@ -65,6 +65,7 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
   <h1>&#128202; {{PKG_NAME}}</h1>
   <span class="chip">DuckDB WASM</span>
   <span class="chip">Snapshot</span>
+  <span class="chip" id="ext-chip" style="display:none" title="Community DuckDB extensions running in your browser"></span>
   <span id="badge">Loading&hellip;</span>
 </div>
 <div id="snapshot-note">
@@ -85,6 +86,11 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
     <button class="qb" onclick="runQ(Q.fnusage)"><span class="ic">&#128736;</span>Function usage</button>
     <button class="qb" onclick="runQ(Q.all_t)"><span class="ic">&#127919;</span>All targets</button>
     <button class="qb" onclick="runQ(Q.all_f)"><span class="ic">&#128296;</span>All functions</button>
+    <div id="code-qs" style="display:none">
+      <div class="sbs">Code files</div>
+      <button class="qb" onclick="runQ(Q.code_fn)"><span class="ic">&#129302;</span>Functions in code</button>
+      <button class="qb" onclick="runQ(Q.code_calls)"><span class="ic">&#128260;</span>What each calls</button>
+    </div>
 
     <div class="sbs">Lineage</div>
     <input id="lin-i" class="sbi" type="text" placeholder="Target name&hellip;">
@@ -128,7 +134,7 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
 <script type="module">
 const PKG_NAME  = {{PKG_NAME_JSON}};
 
-let conn = null;
+let conn = null, dbHandle = null;
 
 {{include:sql_common.js}}
 
@@ -138,14 +144,14 @@ async function init() {
 
   try {
     initMsg.textContent = 'Loading DuckDB WASM from CDN…';
-    const duckdb = await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm');
+    const duckdb = await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@' + WASM_VERSION + '/+esm');
     const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
     const worker = new Worker(URL.createObjectURL(
       new Blob([`importScripts("${bundle.mainWorker}");`], {type:'text/javascript'})
     ));
-    const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
-    await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-    conn = await db.connect();
+    dbHandle = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
+    await dbHandle.instantiate(bundle.mainModule, bundle.pthreadWorker);
+    conn = await dbHandle.connect();
 
     // Register embedded data as virtual files
     initMsg.textContent = 'Loading pipeline data…';
@@ -156,7 +162,7 @@ async function init() {
     ];
 
     for (const [key, data] of tables) {
-      await db.registerFileText(key + '.json', JSON.stringify(data));
+      await dbHandle.registerFileText(key + '.json', JSON.stringify(data));
     }
 
     initMsg.textContent = 'Building tables…';
@@ -171,6 +177,23 @@ async function init() {
       await conn.query("PRAGMA create_fts_index('functions','name','name','description')");
     } catch(e) { console.warn('FTS', e); }
 
+    // Optional: community extensions, running in the browser itself. They have
+    // browser builds on the engine this page pins; if one will not load, its
+    // tables are simply absent and everything above still works.
+    const used = [];
+    if ((TARDOC.docs || []).length) {
+      initMsg.textContent = 'Loading the markdown extension…';
+      if (await loadDocs()) used.push('markdown');
+    }
+    if ((TARDOC.code || []).length) {
+      initMsg.textContent = 'Loading the sitting_duck extension…';
+      if (await loadCode()) used.push('sitting_duck');
+    }
+    if (used.length) {
+      const chip = document.getElementById('ext-chip');
+      chip.textContent = used.join(' + '); chip.style.display = '';
+    }
+
     badge.textContent = 'Ready'; badge.className = 'ok';
     initMsg.style.display = 'none';
     document.getElementById('run-btn').disabled = false;
@@ -184,6 +207,63 @@ async function init() {
   }
 }
 
+
+// ---- extensions in the browser ---------------------------------------------
+let docsOk = false, codeOk = false;
+
+async function loadExt(name) {
+  try { await conn.query(`LOAD ${name};`); }
+  catch { await conn.query(`INSTALL ${name} FROM community; LOAD ${name};`); }
+}
+
+// The notes and pages as one searchable row per heading, like the server's
+// doc_sections table -- here parsed by the markdown extension in the browser.
+async function loadDocs() {
+  try {
+    await loadExt('markdown');
+    const docs = TARDOC.docs;
+    for (const d of docs) await dbHandle.registerFileText('docs/' + d.path, d.text);
+    const list = '[' + docs.map(d => sqlStr('docs/' + d.path)).join(',') + ']';
+    await conn.query(`CREATE TABLE doc_sections AS
+      SELECT page || '#' || section_id AS id, page,
+             CASE WHEN page LIKE 'notes/%' THEN 'note' WHEN page LIKE 'functions/%' THEN 'function' ELSE 'target' END AS kind,
+             section_path, title, level, md_to_text(content) AS text
+      FROM (SELECT substr(replace(filename, '\\', '/'), ${'docs/'.length + 1}) AS page, section_id, section_path, title, level, content
+            FROM read_markdown_sections(${list}, filename := true))
+      WHERE regexp_matches(content, '\\S')`);
+    // A page with no heading has no sections: take it whole.
+    const have = new Set((await conn.query('SELECT DISTINCT page FROM doc_sections')).toArray().map(r => String(r.page)));
+    for (const d of docs) {
+      if (have.has(d.path)) continue;
+      const kind = d.path.startsWith('notes/') ? 'note' : d.path.startsWith('functions/') ? 'function' : 'target';
+      const title = d.path.replace(/^.*\//, '').replace(/\.md$/, '');
+      await conn.query(`INSERT INTO doc_sections SELECT ${sqlStr(d.path + '#')}, ${sqlStr(d.path)}, ${sqlStr(kind)}, '', ${sqlStr(title)}, 1, md_to_text(${sqlStr(d.text)})`);
+    }
+    try { await conn.query("PRAGMA create_fts_index('doc_sections','id','title','text')"); } catch (e) { console.warn('FTS (doc_sections)', e); }
+    docsOk = true;
+  } catch (e) { console.warn('markdown extension unavailable in this browser:', e); }
+  return docsOk;
+}
+
+// Functions and calls in the non-R code, parsed with tree-sitter in the browser.
+async function loadCode() {
+  try {
+    await loadExt('sitting_duck');
+    await conn.query('CREATE TABLE code_functions (file VARCHAR, language VARCHAR, name VARCHAR, start_line INTEGER, end_line INTEGER)');
+    await conn.query('CREATE TABLE code_calls (file VARCHAR, callee VARCHAR, line INTEGER)');
+    for (const c of TARDOC.code) {
+      const vf = 'code/' + c.path;
+      await dbHandle.registerFileText(vf, c.text);
+      const f = sqlStr(c.path), v = sqlStr(vf);
+      await conn.query(`INSERT INTO code_functions SELECT ${f}, ${sqlStr(c.language)}, name, start_line, end_line FROM read_ast(${v}) WHERE semantic_type IN (240, 241) AND name <> '' AND name <> type`);
+      await conn.query(`INSERT INTO code_calls SELECT ${f}, name, start_line FROM read_ast(${v}) WHERE semantic_type = 208 AND name <> ''`);
+    }
+    document.getElementById('code-qs').style.display = '';
+    codeOk = true;
+  } catch (e) { console.warn('sitting_duck extension unavailable in this browser:', e); }
+  return codeOk;
+}
+
 // ---- Pre-built queries -----------------------------------------------------
 const Q = {
   status:    `SELECT status,COUNT(*) n,ROUND(COUNT(*)*100.0/SUM(COUNT(*)) OVER(),1) pct FROM targets GROUP BY status ORDER BY n DESC`,
@@ -192,7 +272,9 @@ const Q = {
   nodesc:    `SELECT name,command,status FROM targets WHERE description='' ORDER BY name`,
   fnusage:   `SELECT e.from_target fn,COUNT(*) uses,STRING_AGG(e.to_target,', ') targets FROM edges e JOIN functions f ON f.name=e.from_target GROUP BY e.from_target ORDER BY uses DESC`,
   all_t:     `SELECT name,description,status,last_built,n_upstream,n_downstream FROM targets ORDER BY name`,
-  all_f:     `SELECT name,description,source_file FROM functions ORDER BY name`
+  all_f:     `SELECT name,description,source_file FROM functions ORDER BY name`,
+  code_fn:   `SELECT file,language,name,start_line,end_line FROM code_functions ORDER BY file,start_line`,
+  code_calls:`SELECT c.file,f.name AS caller,c.callee,c.line FROM code_calls c LEFT JOIN code_functions f ON f.file=c.file AND c.line BETWEEN f.start_line AND f.end_line ORDER BY c.file,c.line`
 };
 
 const runQ = s => { sqlSet(s.trim()); exec(s); };
@@ -203,7 +285,10 @@ function runFts() {
   const e=sqlStr(q);
   // The row is passed qualified (t.name): match_bm25 looks the document up by a
   // column that is itself called `name`, so a bare `name` would be read as that.
-  runQ(`SELECT * FROM (SELECT 'target' AS type,t.name,t.description,t.status,fts_main_targets.match_bm25(t.name,${e}) AS score FROM targets t UNION ALL SELECT 'function',f.name,f.description,'',fts_main_functions.match_bm25(f.name,${e}) FROM functions f) x WHERE score IS NOT NULL ORDER BY score DESC`);
+  const sec = docsOk
+    ? ` UNION ALL SELECT 'section',s.page||' > '||s.title,substr(s.text,1,140),s.kind,fts_main_doc_sections.match_bm25(s.id,${e}) FROM doc_sections s WHERE s.kind='note'`
+    : '';
+  runQ(`SELECT * FROM (SELECT 'target' AS type,t.name,t.description,t.status,fts_main_targets.match_bm25(t.name,${e}) AS score FROM targets t UNION ALL SELECT 'function',f.name,f.description,'',fts_main_functions.match_bm25(f.name,${e}) FROM functions f${sec}) x WHERE score IS NOT NULL ORDER BY score DESC`);
 }
 
 function runUp() {

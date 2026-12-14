@@ -43,7 +43,8 @@ reader's side:
   visible before you run anything.
 - **A WASM analytics page.** DuckDB in the browser, with no server: a SQL editor
   with autocomplete, BM25 search and recursive lineage queries over the
-  pipeline. [Try it on the live example](https://cathalbyrnegit.github.io/tardoc/example/wasm_analytics.html).
+  pipeline. It also searches your notes and explores non-R code (Python, JavaScript, ...) in the browser.
+  [Try it on the live example](https://cathalbyrnegit.github.io/tardoc/example/wasm_analytics.html).
 - **`llms.txt`** at the project root, for pasting a pipeline into an LLM
   conversation.
 

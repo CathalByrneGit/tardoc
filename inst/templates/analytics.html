@@ -201,12 +201,9 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
 <script type="module">
 const QUACK_TOKEN = '__QUACK_TOKEN__';
 const QUACK_PORT  = __QUACK_PORT__;
-// The Quack protocol is only spoken between matching DuckDB engines, so the
-// browser build is pinned to the one that carries the engine the R server
-// runs (DuckDB 2.0.1). 1.33.1-dev129.0 is a prerelease: there is no stable
-// duckdb-wasm with a Quack-capable engine yet. If the server's engine is
-// different, the check below says so and the snapshot is served instead.
-const WASM_VERSION  = '1.33.1-dev129.0';
+// The Quack protocol is only spoken between matching DuckDB engines (see
+// WASM_VERSION in the shared script): if the server's differs, the check in
+// init() says so and the snapshot is served instead.
 const ENGINE_SERVER = '__ENGINE_VERSION__';
 const HAS_SEMANTIC = __HAS_SEMANTIC__;
 const HAS_SECTIONS = __HAS_SECTIONS__;
@@ -340,7 +337,7 @@ async function runSemantic() {
     const rows = j.rows || [], ms=(performance.now()-t0).toFixed(0);
     document.getElementById('rmeta').textContent=`${rows.length} rows · ${ms}ms`;
     document.getElementById('rtable').innerHTML = rows.length ? tbl(j.cols,rows) :
-      '<p style="color:#9ca3af;padding:12px">No rows.</p>';
+      '<p style="color:#9ca3af;padding:12px">No close matches. The embedding model only knows common words, so try the full-text (BM25) search, or put the question another way.</p>';
   } catch(err) {
     document.getElementById('rtable').innerHTML=`<div class="ebox">${String(err.message||err).replace(/</g,'&lt;')}</div>`;
   }

@@ -39,10 +39,14 @@ local_ext_db <- function(env = parent.frame()) {
   writeLines(c("# Overview", "", "Weekly check of sensor drift across the stations.", "",
                "## Caveats", "", "Readings outside the probe range are dropped."),
              file.path(cfg$notes_dir, "index.md"))
-  writeLines("A note in plain prose with no heading.", file.path(cfg$notes_dir, "plain.md"))
-  writeLines(c("# Target: alpha", "", "<!-- tardoc:generated -->", "## Command", "",
+  writeLines("A note in plain prose with no heading. The kestrel nests on the north mast.",
+             file.path(cfg$notes_dir, "plain.md"))
+  # An unwritten note is only comments: it must not be indexed.
+  writeLines(c("<!-- Notes for target: alpha -->", "<!-- This file is yours. -->"),
+             file.path(cfg$notes_dir, "targets", "alpha.md"))
+  writeLines(c("# Target: report", "", "<!-- tardoc:generated -->", "## Command", "",
                "```r", "f(1)", "```", "", "```mermaid", "graph LR", "a --> b", "```"),
-             file.path(cfg$targets_dir, "alpha.md"))
+             file.path(cfg$targets_dir, "report.md"))
   path <- suppressMessages(generate_tardoc_db(mock_targets_data(), character(), cfg,
                                               db_extensions = TRUE))
   list(path = path, cfg = cfg)
@@ -77,18 +81,58 @@ test_that("notes and pages become searchable sections", {
   expect_false(any(grepl("graph LR", s$text, fixed = TRUE)))
 })
 
+test_that("an unwritten note is not indexed, so it cannot be a result", {
+  skip_if_no_extension("markdown")
+  db <- local_ext_db()
+  s <- ext_query(db$path, function(con) DBI::dbGetQuery(con, "SELECT page FROM doc_sections"))
+  expect_false("notes/targets/alpha.md" %in% s$page)
+  expect_true("notes/index.md" %in% s$page)
+})
+
+local_ext_con <- function(db, env = parent.frame()) {
+  con <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE), db$path, read_only = TRUE)
+  withr::defer(DBI::dbDisconnect(con, shutdown = TRUE), envir = env)
+  DBI::dbExecute(con, "LOAD subtoken;")
+  con
+}
+
 test_that("semantic search ranks the closest meaning first, with no model download", {
   skip_if_no_extension("subtoken", "markdown")
-  db <- local_ext_db()
-  con <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE), db$path, read_only = TRUE)
-  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-  DBI::dbExecute(con, "LOAD subtoken;")
-  res <- .semantic_search(con, "sensor drift weekly check")
-  expect_named(res, c("type", "name", "description", "score"))
+  db  <- local_ext_db()
+  res <- .semantic_search(local_ext_con(db), "sensor drift weekly check")
+  expect_named(res, c("type", "name", "description", "score", "match"))
   expect_true(nrow(res) > 0)
-  expect_true(all(diff(res$score) <= 0))               # best first
   expect_match(res$name[1], "notes/index.md")          # the note about drift
   expect_true("section" %in% res$type)
+  expect_true(all(res$match %in% c("meaning", "keyword", "both")))
+})
+
+test_that("a generated page's sections fold into its target, not listed beside it", {
+  skip_if_no_extension("subtoken", "markdown")
+  db  <- local_ext_db()
+  res <- .semantic_search(local_ext_con(db), "report command", n = 30L)
+  # No section of targets/<x>.md or functions/<x>.md: the target row stands for it.
+  gen <- res[res$type == "section" & grepl("^(targets|functions)/", res$name), ]
+  expect_equal(nrow(gen), 0L)
+  expect_true("report" %in% res$name[res$type == "target"])
+  expect_equal(anyDuplicated(paste(res$type, res$name)), 0L)
+})
+
+test_that("a word the embedding does not know is still found, by keyword", {
+  skip_if_no_extension("subtoken", "markdown")
+  db  <- local_ext_db()
+  res <- .semantic_search(local_ext_con(db), "kestrel")
+  hit <- res[grepl("notes/plain.md", res$name, fixed = TRUE), ]
+  expect_equal(nrow(hit), 1L)
+  expect_true(hit$match %in% c("keyword", "both"))
+})
+
+test_that("a question that matches nothing returns nothing, not ranked noise", {
+  skip_if_no_extension("subtoken", "markdown")
+  db  <- local_ext_db()
+  res <- .semantic_search(local_ext_con(db), "zzzz qqqq xxxx")
+  expect_equal(nrow(res), 0L)
+  expect_named(res, c("type", "name", "description", "score", "match"))
 })
 
 test_that("a quote in the question is data, not SQL", {

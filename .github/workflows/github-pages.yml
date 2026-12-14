@@ -53,7 +53,10 @@ jobs:
       - uses: yihui/actions/setup-r-dependencies@a0966f3483a38f17d4249ebaad538e0f6f5e0e1e  # main, pinned
         with:
           dependencies: 'Depends, Imports, LinkingTo'
-          extra-packages: litedown xfun .
+          # duckdb is a Suggests, but the demo turns on code_languages below, which
+          # parses the example's Python and JavaScript with tree-sitter (the
+          # sitting_duck DuckDB extension, downloaded at build time).
+          extra-packages: litedown xfun duckdb .
           r-universe: yihui
           apt-packages: libglpk-dev libxml2-dev
 
@@ -99,6 +102,12 @@ jobs:
             # The example's report target writes an HTML; publishing it shows the
             # Open report button on the live demo.
             reports  = TRUE,
+            # The scripts/ folder holds the operations team's Python and
+            # JavaScript helpers. tar_source() loads R only, so they are named
+            # here; each function gets a page, and the static analytics page can
+            # parse them in the browser.
+            code_dirs      = c("R", "scripts"),
+            code_languages = c("python", "javascript"),
             repo_url = paste0(
               "https://github.com/", Sys.getenv("GITHUB_REPOSITORY"),
               "/blob/main/inst/examples/station-monitoring/"
