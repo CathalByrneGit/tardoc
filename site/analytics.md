@@ -56,6 +56,54 @@ SELECT DISTINCT name, depth FROM up ORDER BY depth, name
 The page shows a **Snapshot** banner, because the data was embedded at
 `document_targets()` time. Re-run to update it.
 
+### Notes and code, searched in the browser
+
+Two of the opt-ins also run **inside the static page**, because the DuckDB
+extensions they use have browser builds. When `document_targets()` has notes or
+non-R code to show, it embeds their text in the page (capped at 1.5 MB of
+markdown and 0.5 MB of code, keeping your own notes first), and the browser
+loads the extensions to parse it. The header shows a chip — `markdown +
+sitting_duck` — for whichever loaded.
+
+- **Notes and pages (`markdown`).** Every heading of your notes and of the
+  function pages becomes a row in a `doc_sections` table with a full-text index,
+  and **BM25 Search** covers your notes as well as the targets and functions.
+  On the [live example](example/wasm_analytics.html), searching for `imputing`
+  finds the note that explains why `clean` drops readings rather than fixing
+  them — a word that appears in no description.
+- **Code in other languages (`code_languages`, `sitting_duck`).** Functions and
+  the calls inside them, parsed with tree-sitter, land in `code_functions` and
+  `code_calls`. Two quick queries appear: **Functions in code** and **What each
+  calls**. The example's Python and JavaScript helpers show up there, and as
+  pages in the viewer.
+
+![The static analytics page with the markdown and sitting_duck chips in the header and a query joining code_calls to code_functions, showing what each Python and JavaScript function calls](man/figures/analytics-wasm-code.png)
+
+![A full-text search on the static page for a word that only appears in a note, returning the note's section](man/figures/analytics-wasm-notes.png)
+
+If a browser cannot load an extension, its tables are simply absent and the rest
+of the page works as before.
+
+#### What runs where
+
+| Opt-in | Where it runs | On the live example |
+|---|---|---|
+| Notes search (`markdown`) | Static page: in the browser. Server: in the database | Yes |
+| Non-R code (`code_languages`, `sitting_duck`) | Build time (function pages) and in the browser (code explorer) | Yes |
+| Semantic search (`subtoken`) | The local server only | No — see below |
+| Live Quack queries, chat, MCP | The local server (`view_tardoc_db()`) | No — they need a running process |
+
+`subtoken` has no browser build, so the embedding step cannot run in a page; and
+a static site has no process to attach to. Those three are shown here as
+screenshots of the server tier instead — run
+`view_tardoc_db(db_extensions = TRUE)` to use them.
+
+The browser features need DuckDB-WASM on the **2.0 engine**, which is a
+prerelease; the newest stable build (1.32.0, engine 1.4.3) loads `markdown` but
+its functions fail, and `sitting_duck` does not load. The page pins the
+prerelease exactly (`1.33.1-dev129.0`) for that reason, and for the Quack tier
+below, which needs the same engine as the R server.
+
 ## Server analytics — live queries and semantic search
 
 ```r
@@ -118,14 +166,33 @@ those words appear in no description.
 
 `subtoken` carries its model inside the extension (256-dimension static
 embeddings), so nothing is downloaded at build or query time and no API key is
-involved. The corpus is hundreds of rows, so a search is an exact cosine scan,
-not an approximate index: there is nothing to build, save or keep in step with
+involved. The corpus is hundreds of rows, so the meaning half is an exact cosine
+scan, not an approximate index: there is nothing to build, save or keep in step with
 the database. (This replaces `quackformers`, which fetched a BERT model on
 first use, and `faiss`, whose community build lagged the DuckDB release.)
 
 The browser's DuckDB cannot embed a question, so the page asks the R server
 (`POST /semantic`, same-origin only, the question passed as a bound parameter)
-and shows the nearest targets, functions and note sections.
+and shows the best matches.
+
+![Semantic search for "why do we drop readings instead of fixing them": the clean target, the note that explains the decision, and related functions, each marked as a meaning match, a keyword match or both](man/figures/analytics-semantic.png)
+
+Two kinds of match are combined. **Meaning** ranks every row by how close its
+embedding is to the question's; **keyword** runs the BM25 index, which finds an
+exact rare word that a small embedding model cannot see. The two lists are
+merged by reciprocal rank (meaning counts for more), so a row both agree on
+rises to the top, and the `match` column says which found it (`meaning`,
+`keyword` or `both`; `score` is the cosine similarity, empty for a keyword-only
+match).
+
+The results are tidied for reading: a target's or function's generated page does
+not appear beside the target or function itself, a note appears once (its best
+section), the empty note stubs tardoc creates are never indexed, and a meaning
+match below 0.2 is dropped — the embedding is small and static, so below that it
+is closer to noise than to an answer. A question that matches nothing returns
+nothing and says so, instead of ranking noise. It is weakest on a single rare
+word or a synonym the model has not seen ("outliers" does not find "out-of-range"
+readings); the keyword half and a rephrased question are the remedy.
 
 `markdown` adds a `doc_sections` table built from `tardoc/notes/`, the target
 pages and the function pages: one row per heading, and one row for a page with

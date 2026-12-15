@@ -2,9 +2,9 @@
 % Please edit documentation in R/document_targets.R
 \name{.semantic_search}
 \alias{.semantic_search}
-\title{Nearest targets, functions and document sections to a question}
+\title{Targets, functions and notes that answer a question}
 \usage{
-.semantic_search(con, query, n = 15L)
+.semantic_search(con, query, n = 15L, min_score = 0.2)
 }
 \arguments{
 \item{con}{A connection to \code{tardoc.duckdb} with \code{subtoken} loaded.}
@@ -12,14 +12,36 @@
 \item{query}{The question, as text.}
 
 \item{n}{How many results to return.}
+
+\item{min_score}{The lowest cosine similarity that counts as a meaning match.
+A small static embedding model scores unrelated text around 0.1-0.15, so
+below 0.2 an answer is more likely noise than a match.}
 }
 \value{
-A data frame with \code{type}, \code{name}, \code{description} and \code{score}.
+A data frame with \code{type}, \code{name}, \code{description}, \code{score} (the cosine
+similarity, \code{NA} for a keyword-only match) and \code{match} (\code{"meaning"},
+\code{"keyword"} or \code{"both"}); zero rows when nothing is close.
 }
 \description{
-Embeds \code{query} with \code{subtoken} and ranks every row that has an embedding by
-cosine similarity. The corpus is hundreds of rows, so this is an exact scan:
-no approximate index, nothing to build or keep in step with the database.
+Two kinds of match are combined. \emph{Meaning}: the question is embedded with
+\code{subtoken} and every row with an embedding is ranked by cosine similarity (an
+exact scan -- the corpus is hundreds of rows, so no approximate index).
+\emph{Keyword}: the BM25 full-text indexes, which find an exact rare word that a
+small embedding model is blind to. The two ranked lists are merged by
+reciprocal rank (meaning weighted above keywords), and a row both agree on
+rises to the top.
+}
+\details{
+What is returned is tidied for reading:
+\itemize{
+\item a target's or function's generated page is not listed beside the target or
+function itself -- its sections collapse into that one row;
+\item only a person's own notes appear as sections, one per page, the best match;
+\item empty note stubs never get this far (they are not indexed);
+\item a meaning match below \code{min_score} (or well under the best one) is dropped,
+so a question that matches nothing says so instead of ranking noise.
+}
+
 The question is a bound parameter, never spliced into the SQL.
 }
 \keyword{internal}

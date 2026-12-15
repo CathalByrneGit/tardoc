@@ -1,6 +1,14 @@
 // Shared by analytics.html and wasm_analytics.html, spliced into each page's
 // module script after `let conn`. Needs `conn`, `exec` and `runCustom` from the
 // page; defines the SQL editor, SQL quoting and the result table.
+
+// The DuckDB-WASM build both pages run. 1.33.1-dev129.0 carries DuckDB 2.0.1:
+// the engine the R package runs (Quack only speaks between matching engines),
+// and one on which the `markdown` and `sitting_duck` community extensions work
+// in the browser. The newest stable build (1.32.0, engine 1.4.3) has neither
+// quack authentication nor working community extensions. It is a prerelease,
+// pinned exactly so it cannot drift.
+const WASM_VERSION = '1.33.1-dev129.0';
 // The editor is Ace when it loads, and the plain textarea when it does not
 // (offline, or the CDN blocked): everything reads and writes through these two.
 let aceEd = null;

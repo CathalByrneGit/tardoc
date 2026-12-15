@@ -22,5 +22,8 @@ test_that("duckdb-wasm is pinned to an exact version", {
   html <- paste(readLines(file.path(cfg$site_path, "wasm_analytics.html"), warn = FALSE),
                 collapse = "\n")
   expect_false(grepl("duckdb-wasm@latest", html, fixed = TRUE))
-  expect_match(html, "duckdb-wasm@[0-9]+\\.[0-9]+\\.[0-9]+")
+  # The version is one constant, shared with the server page, and exact:
+  # a prerelease (1.33.1-dev129.0), so a range or a tag would let it drift.
+  expect_match(html, "const WASM_VERSION = '[0-9]+\\.[0-9]+\\.[0-9]+(-dev[0-9.]+)?'")
+  expect_match(html, "duckdb-wasm@' + WASM_VERSION", fixed = TRUE)
 })

@@ -493,38 +493,140 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
   app
 }
 
-#' Nearest targets, functions and document sections to a question
+#' Targets, functions and notes that answer a question
 #'
-#' Embeds `query` with `subtoken` and ranks every row that has an embedding by
-#' cosine similarity. The corpus is hundreds of rows, so this is an exact scan:
-#' no approximate index, nothing to build or keep in step with the database.
+#' Two kinds of match are combined. *Meaning*: the question is embedded with
+#' `subtoken` and every row with an embedding is ranked by cosine similarity (an
+#' exact scan -- the corpus is hundreds of rows, so no approximate index).
+#' *Keyword*: the BM25 full-text indexes, which find an exact rare word that a
+#' small embedding model is blind to. The two ranked lists are merged by
+#' reciprocal rank (meaning weighted above keywords), and a row both agree on
+#' rises to the top.
+#'
+#' What is returned is tidied for reading:
+#' * a target's or function's generated page is not listed beside the target or
+#'   function itself -- its sections collapse into that one row;
+#' * only a person's own notes appear as sections, one per page, the best match;
+#' * empty note stubs never get this far (they are not indexed);
+#' * a meaning match below `min_score` (or well under the best one) is dropped,
+#'   so a question that matches nothing says so instead of ranking noise.
+#'
 #' The question is a bound parameter, never spliced into the SQL.
 #'
 #' @param con A connection to `tardoc.duckdb` with `subtoken` loaded.
 #' @param query The question, as text.
 #' @param n How many results to return.
-#' @return A data frame with `type`, `name`, `description` and `score`.
+#' @param min_score The lowest cosine similarity that counts as a meaning match.
+#'   A small static embedding model scores unrelated text around 0.1-0.15, so
+#'   below 0.2 an answer is more likely noise than a match.
+#' @return A data frame with `type`, `name`, `description`, `score` (the cosine
+#'   similarity, `NA` for a keyword-only match) and `match` (`"meaning"`,
+#'   `"keyword"` or `"both"`); zero rows when nothing is close.
 #' @keywords internal
-.semantic_search <- function(con, query, n = 15L) {
+.semantic_search <- function(con, query, n = 15L, min_score = 0.2) {
   query <- trimws(as.character(query)[1])
   if (is.na(query) || !nzchar(query))
     stop("Type a question to search for.", call. = FALSE)
-  tables <- DBI::dbGetQuery(con, "SELECT table_name FROM duckdb_tables()")$table_name
+  tables  <- DBI::dbGetQuery(con, "SELECT table_name FROM duckdb_tables()")$table_name
+  schemas <- DBI::dbGetQuery(con, "SELECT schema_name FROM duckdb_schemas()")$schema_name
+  has_sec <- "doc_sections" %in% tables
+
+  # ---- meaning ---------------------------------------------------------------
   parts <- c(
-    "SELECT 'target' AS type, name, COALESCE(description, '') AS description, embedding FROM targets",
-    "SELECT 'function', name, COALESCE(description, ''), embedding FROM functions",
-    if ("doc_sections" %in% tables)
-      "SELECT 'section', page || ' > ' || title, substr(text, 1, 140), embedding FROM doc_sections"
-  )
-  sql <- sprintf(
-    "WITH q AS (SELECT subtoken_embed(?) AS v),
-     pool AS (%s)
-     SELECT type, name, description,
+    "SELECT 'target' AS type, name, COALESCE(description, '') AS description,
+            'targets/' || name || '.md' AS page, 'target' AS kind, embedding FROM targets",
+    "SELECT 'function', name, COALESCE(description, ''),
+            'functions/' || name || '.md', 'function', embedding FROM functions",
+    if (has_sec)
+      "SELECT 'section', page || ' > ' || title, substr(text, 1, 140),
+              page, kind, embedding FROM doc_sections")
+  sem <- DBI::dbGetQuery(con, sprintf(
+    "WITH q AS (SELECT subtoken_embed(?) AS v), pool AS (%s)
+     SELECT type, name, description, page, kind,
             round(list_cosine_similarity(embedding, q.v), 3) AS score
      FROM pool, q WHERE embedding IS NOT NULL
-     ORDER BY score DESC LIMIT %d",
-    paste(parts, collapse = " UNION ALL "), as.integer(n))
-  DBI::dbGetQuery(con, sql, params = list(query))
+     ORDER BY score DESC LIMIT 80", paste(parts, collapse = " UNION ALL ")),
+    params = list(query))
+  sem <- .tidy_hits(sem)
+  if (nrow(sem)) sem <- sem[sem$score >= max(min_score, 0.5 * sem$score[1]), , drop = FALSE]
+
+  # ---- keyword ---------------------------------------------------------------
+  kw <- .keyword_hits(con, query, schemas, has_sec)
+
+  .fuse_hits(sem, kw, n)
+}
+
+# One row per thing, best first. A generated page's sections fold into the
+# target or function it belongs to (taking the best score of the two); a note
+# section stays, once per page.
+.tidy_hits <- function(h) {
+  if (!nrow(h)) { h$key <- character(); return(h) }
+  h$key <- ifelse(h$type == "section" & h$kind %in% c("target", "function"),
+                  paste0(h$kind, ":", sub("\\.md$", "", sub("^[a-z]+/", "", h$page))),
+                  ifelse(h$type == "section", paste0("note:", h$page),
+                         paste0(h$type, ":", h$name)))
+  h <- h[order(-h$score), , drop = FALSE]
+  # Where a page's own row and its sections both matched, show the entity row
+  # with the better of the scores.
+  best <- tapply(h$score, h$key, max)
+  ent  <- h$type != "section"
+  keep <- ent | !(h$key %in% h$key[ent])
+  h    <- h[keep, , drop = FALSE]
+  h$score <- as.numeric(best[h$key])
+  h    <- h[!duplicated(h$key), , drop = FALSE]
+  h[order(-h$score), , drop = FALSE]
+}
+
+# BM25 over the same three tables, or an empty frame when there is no index.
+.keyword_hits <- function(con, query, schemas, has_sec) {
+  empty <- data.frame(type = character(), name = character(), description = character(),
+                      page = character(), kind = character(), score = numeric(),
+                      stringsAsFactors = FALSE)
+  parts <- c(
+    if ("fts_main_targets" %in% schemas)
+      "SELECT 'target' AS type, t.name, COALESCE(t.description, '') AS description,
+              'targets/' || t.name || '.md' AS page, 'target' AS kind,
+              fts_main_targets.match_bm25(t.name, $1) AS score FROM targets t",
+    if ("fts_main_functions" %in% schemas)
+      "SELECT 'function', f.name, COALESCE(f.description, ''),
+              'functions/' || f.name || '.md', 'function',
+              fts_main_functions.match_bm25(f.name, $1) FROM functions f",
+    if (has_sec && "fts_main_doc_sections" %in% schemas)
+      "SELECT 'section', s.page || ' > ' || s.title, substr(s.text, 1, 140),
+              s.page, s.kind, fts_main_doc_sections.match_bm25(s.id, $1) FROM doc_sections s")
+  if (!length(parts)) return(empty)
+  h <- tryCatch(
+    DBI::dbGetQuery(con, sprintf(
+      "SELECT * FROM (%s) WHERE score IS NOT NULL ORDER BY score DESC LIMIT 80",
+      paste(parts, collapse = " UNION ALL ")), params = list(query)),
+    error = function(e) empty)
+  .tidy_hits(h)
+}
+
+# Merge two ranked lists by reciprocal rank (k = 60). Cosine similarity and BM25
+# are on different scales, so only the ranks are compared.
+.fuse_hits <- function(sem, kw, n) {
+  cols <- c("type", "name", "description", "score", "match")
+  if (!nrow(sem) && !nrow(kw))
+    return(data.frame(type = character(), name = character(), description = character(),
+                      score = numeric(), match = character(), stringsAsFactors = FALSE))
+  # Meaning counts for more than keywords: a common word ("readings") makes
+  # BM25 confident about the wrong row, where the embedding is not.
+  rr <- function(h, w) stats::setNames(w / (60 + seq_len(nrow(h))), h$key)
+  rs <- if (nrow(sem)) rr(sem, 1)   else numeric()
+  rk <- if (nrow(kw))  rr(kw, 0.6)  else numeric()
+  keys <- union(names(rs), names(rk))
+  fused <- vapply(keys, function(k) sum(rs[k], rk[k], na.rm = TRUE), numeric(1))
+  keys  <- keys[order(-fused, keys)]
+  src   <- rbind(sem[, c("key", "type", "name", "description", "score")],
+                 kw[!kw$key %in% sem$key, c("key", "type", "name", "description", "score")])
+  src   <- src[match(keys, src$key), , drop = FALSE]
+  src$score <- ifelse(keys %in% sem$key, sem$score[match(keys, sem$key)], NA_real_)
+  src$match <- ifelse(keys %in% sem$key & keys %in% kw$key, "both",
+                      ifelse(keys %in% sem$key, "meaning", "keyword"))
+  out <- utils::head(src[, cols], n)
+  rownames(out) <- NULL
+  out
 }
 
 #' Expose the tardoc database as an MCP server for Claude Desktop / Claude Code

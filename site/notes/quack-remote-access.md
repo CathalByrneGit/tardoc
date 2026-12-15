@@ -74,7 +74,7 @@ is reported on the **JSON** chip ("this browser runs DuckDB v1.4.3, the server
 runs v2.0.1") and the snapshot is served instead — rebuilt on each
 `view_tardoc_db()` call, so current, just not live. After upgrading the R
 `duckdb` package, pick the `duckdb-wasm` build whose engine matches and change
-`WASM_VERSION` in `inst/templates/analytics.html`.
+`WASM_VERSION` in `inst/templates/sql_common.js` (shared by both analytics pages).
 
 The R-side server is unaffected by any of this: it is a normal Quack server, and
 any DuckDB client of the same version can attach to it.
