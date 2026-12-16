@@ -9,7 +9,8 @@ build_site_config(
   site_dir = "tardoc",
   repo_url = NULL,
   code_dirs = NULL,
-  code_languages = NULL
+  code_languages = NULL,
+  run_r_code = FALSE
 )
 }
 \arguments{
@@ -37,6 +38,15 @@ a page with its leading comment or docstring and its source. They are not
 linked to targets, which only ever call R. Supported: python, ruby, bash,
 javascript, typescript, tsx, java, c, cpp, csharp, go, rust, php, kotlin,
 swift, dart, zig, lua.}
+
+\item{run_r_code}{Whether reading the \verb{R/} files may run them. \code{FALSE} (the
+default): a file is read, not run -- only its \verb{name <- function(...)}
+definitions are evaluated, which creates the functions and executes nothing,
+so a database connection, a download or a \code{setwd()} at the top of a file never
+happens. \code{TRUE} sources each file, so its top-level code runs (in your own
+session); needed only to document objects built by a call, such as a function
+factory or a decorator, and for roxygen's \verb{@eval} tags, which are skipped in
+the default mode.}
 }
 \value{
 A named list used as \code{cfg} throughout the package. \code{r_scripts_dir}

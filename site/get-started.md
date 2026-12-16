@@ -128,6 +128,12 @@ Two conventions protect your own writing:
 
 ## Does it change my pipeline?
 
+> **⚠️ Warning: tardoc has to run your `_targets.R`.** If that file calls
+> `tar_source()`, the top-level code of your `R/` files runs too (see *What it
+> runs* below). A top-level statement that reaches outside — a database connection,
+> a request, a file write, `setwd()` — runs every time you document. tardoc never
+> runs your targets and never changes your store or files.
+
 No, and a test checks it: it hashes every file in a project before and after
 `document_targets()` and fails if anything outside tardoc's own output changed.
 
@@ -144,13 +150,45 @@ tardoc did not write it, tardoc leaves it alone and writes its own to
 `tardoc/llms.txt` instead. It deletes only what it made itself — its database,
 and a `reports/` folder that carries tardoc's own marker file.
 
-**What it runs.** It does not run your targets. It does execute code, though,
-and you should know which: `_targets.R` (as every `targets` command does), and the
-top-level code of the files in `R/`, because reading a function's documentation
-means sourcing the file. That is the same code `tar_source()` runs when you run
-the pipeline, so a file that is safe to `tar_source()` is safe here. If you
-would not want a file's top-level code to run when you only wanted to *look* at
-your pipeline, keep side effects inside functions.
+**What it runs.** It does not run your targets. It does run `_targets.R`, and you
+should know exactly what that means:
+
+- **`_targets.R` runs in a separate R process**, as it does for every `targets`
+  command (tardoc asks `targets` for the manifest, the network and, if you ask for
+  freshness, the outdated targets, and each of those evaluates the file). What it
+  does cannot change your session.
+- **If `_targets.R` calls `tar_source()`, your `R/` files' top-level code runs
+  there** — a database connection, a download, a file write, `setwd()`, all of it,
+  once per `targets` command. This is `targets` working as designed and has nothing
+  to do with tardoc; it happens whenever you run `tar_manifest()`,
+  `tar_visnetwork()` or the pipeline itself. A function that is only *defined*
+  never runs: `fetch <- function() download(...)` is harmless.
+- **tardoc itself only reads your `R/` files.** To write a function's page it
+  evaluates just the file's `name <- function(...)` definitions, which creates the
+  function and never runs its body, its default arguments, or any other statement
+  in the file. So nothing in `R/` runs in *your own session*, and nothing runs a
+  second time because of tardoc. Roxygen's `@eval` tags, which run code by design,
+  are skipped.
+
+Two consequences. First, keep side effects out of top-level code, as `targets`
+recommends anyway: a file that is safe to `tar_source()` is safe here. Second,
+reading has a cost: an object built by a *call* rather than written as
+`name <- function(...)` — a function factory, a decorator — is not documented,
+because nothing builds it. If you need those documented, pass
+`run_r_code = TRUE`: tardoc then sources each `R/` file in your own session, which
+runs its top-level code there, so `options()`, `setwd()` and loaded packages
+persist afterwards.
+
+**What it sends off your machine.** By default, nothing: the pages are written
+locally. Two opt-in features send content to a service you choose. `llm = TRUE`
+sends each target's command and each function's source to the LLM provider you
+configure, to write descriptions and explanations; and the chat tab of
+`view_tardoc_db(llm_chat = ...)` sends your questions, and the results of the
+queries the model runs, to the provider behind the `Chat` object you pass. If
+your code is private, check what that provider does with it, or use a local model.
+The generated pages also load their libraries (React Flow, DuckDB-WASM, and the
+SQL editor) from public CDNs when opened, and the optional DuckDB extensions are
+downloaded from DuckDB's repository the first time you use them.
 
 **Which docs folder.** Pick a folder of its own. The default `tardoc/` is one;
 pointing `site_dir` at a folder that already holds other work means tardoc's

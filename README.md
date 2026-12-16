@@ -19,6 +19,17 @@ tardoc::document_targets(pkg_name = "My pipeline")
 tardoc::view_tardoc()
 ```
 
+> [!WARNING]
+> **tardoc has to run your `_targets.R`**, in a separate R process, as every
+> `targets` command does (`tar_manifest()`, `tar_visnetwork()`). If that file
+> calls `tar_source()`, the top-level code of your `R/` files runs there too — a
+> database connection, a request, a file write, `setwd()` — each time you
+> document. tardoc itself only *reads* your `R/` files: it never runs their
+> top-level code or your function bodies (`run_r_code = TRUE` opts in to sourcing
+> them), never runs your targets, and never changes your store or your files. Keep
+> top-level code free of side effects.
+> [Details](https://cathalbyrnegit.github.io/tardoc/get-started.html#sec:does-it-change-my-pipeline).
+
 ![The tardoc viewer showing an interactive targets pipeline dependency graph](man/figures/viewer-overview.png)
 
 Nothing in that screenshot is hand-written: every page, badge and graph comes
@@ -73,8 +84,11 @@ database, `ellmer` for chat) and download their DuckDB extensions the first time
 * **It does not touch your pipeline.** It reads the store with `targets`'
   read-only functions, never runs your targets, and writes only into its own
   `tardoc/` folder (plus an `llms.txt` it will not write over if you already have
-  one). It does execute `_targets.R` and the top-level code of your `R/` files,
-  as `tar_source()` would. A test checks all of this; the details are in
+  one). It does run `_targets.R` (in a separate R process, as every `targets`
+  command does), and through `tar_source()` that runs the top-level code of your
+  `R/` files, so keep that code free of side effects. tardoc itself only reads
+  your `R/` files; it does not run them. Tests check that your files are left
+  unchanged and exactly what runs; the details are in
   [Get started](https://cathalbyrnegit.github.io/tardoc/get-started.html).
 * **On Linux, `libglpk.so.40: cannot open shared object file`.** This comes from
   `igraph`, which `targets` itself depends on, when its binary package is

@@ -295,7 +295,7 @@
 .function_summary <- function(fn, cfg, r_files = .function_r_files(cfg)) {
   src <- .find_function_file(fn, r_files)
   if (!is.null(src)) {
-    docs <- suppressWarnings(get_fn_docs(fn, src))
+    docs <- suppressWarnings(get_fn_docs(fn, src, run_code = isTRUE(cfg$run_r_code)))
     return(list(description = if (!is.null(docs)) .docs_description(docs) else "",
                 source_file = basename(src)))
   }

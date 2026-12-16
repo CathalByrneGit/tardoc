@@ -18,6 +18,10 @@
 #' @param code_dirs     Where the function code lives, when it is not in
 #'   `R/`: directories (searched recursively) and/or files. `NULL` reads them
 #'   from the `tar_source()` calls in `_targets.R`. See [build_site_config()].
+#' @param run_r_code   `FALSE` (default): the `R/` files are read, not run, so
+#'   nothing at the top level of them executes; only their function definitions
+#'   are evaluated. `TRUE` sources them (their top-level code runs, in your own
+#'   session). See [build_site_config()].
 #' @param code_languages Opt in to functions in other languages, parsed with
 #'   tree-sitter: e.g. `c("python", "javascript")`. `NULL` (default) is R only.
 #'   Needs the `duckdb` package and installs the `sitting_duck` extension on
@@ -94,10 +98,11 @@ document_targets <- function(project_path  = ".",
                               check_outdated = TRUE,
                               group_by      = "auto",
                               code_dirs     = NULL,
-                              code_languages = NULL) {
+                              code_languages = NULL,
+                              run_r_code = FALSE) {
 
   cfg <- build_site_config(project_path, site_dir, repo_url, code_dirs,
-                           code_languages)
+                           code_languages, run_r_code)
   setup_site_dirs(cfg)
 
   targets_data   <- load_targets_data(cfg, check_outdated = check_outdated)
@@ -216,6 +221,7 @@ view_wasm_analytics <- function(project_path = ".", site_dir = "tardoc") {
 #' @param site_dir     Subfolder used in [document_targets()].
 #' @param port         Port for the HTML server. Default `9000`.
 #' @param quack_port   Port for the Quack DuckDB server. Default `9494`.
+#' @param run_r_code Whether reading `R/` may run it; see [document_targets()].
 #' @param code_languages Non-R languages to document; see
 #'   [document_targets()].
 #' @param code_dirs    Where the function code lives; see
@@ -240,6 +246,7 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
                             db_extensions = FALSE,
                             code_dirs = NULL,
                             code_languages = NULL,
+                            run_r_code = FALSE,
                             host = "127.0.0.1") {
   for (pkg in c("httpuv", "duckdb", "callr", "DBI")) {
     if (!requireNamespace(pkg, quietly = TRUE))
@@ -249,7 +256,8 @@ view_tardoc_db <- function(project_path = ".", site_dir = "tardoc",
   site_path <- file.path(normalizePath(project_path), site_dir)
   db_path   <- file.path(site_path, "tardoc.duckdb")
   cfg       <- build_site_config(project_path, site_dir, code_dirs = code_dirs,
-                                code_languages = code_languages)
+                                code_languages = code_languages,
+                                run_r_code = run_r_code)
 
   # Generate tardoc.duckdb if it doesn't exist yet, or regenerate with
   # extensions if db_extensions = TRUE and was previously built without them

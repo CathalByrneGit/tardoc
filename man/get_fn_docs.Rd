@@ -4,12 +4,16 @@
 \alias{get_fn_docs}
 \title{Get roxygen docs for a single function as a markdown string}
 \usage{
-get_fn_docs(fn_name, file)
+get_fn_docs(fn_name, file, run_code = FALSE)
 }
 \arguments{
 \item{fn_name}{Character. Function name (without \code{.Rd}).}
 
 \item{file}{Character. Path to the \code{.R} file that defines \code{fn_name}.}
+
+\item{run_code}{Logical. \code{FALSE} (the default) evaluates only the file's
+\verb{name <- function(...)} definitions, so no top-level code in it runs.
+\code{TRUE} sources the whole file; see \code{\link[=moxygenise]{moxygenise()}}.}
 }
 \value{
 A markdown string, or \code{NULL} (with a warning) if not found.
@@ -17,4 +21,7 @@ A markdown string, or \code{NULL} (with a warning) if not found.
 \description{
 Nothing is written to disk. The result can be embedded directly into a
 vignette string, printed, or passed to any downstream function.
+}
+\details{
+By default the file is read, not run: see \code{run_code}.
 }

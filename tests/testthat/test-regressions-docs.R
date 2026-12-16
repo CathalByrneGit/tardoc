@@ -129,7 +129,7 @@ test_that("get_fn_docs parses a file once however many functions ask", {
   tmp <- withr::local_tempdir(); f <- write_mock_r_file(tmp, "x.R")
   calls <- 0L
   local_mocked_bindings(
-    .file_to_rd = function(file) { calls <<- calls + 1L; list("add.Rd" = "\\name{add}\\title{t}") },
+    .file_to_rd = function(file, ...) { calls <<- calls + 1L; list("add.Rd" = "\\name{add}\\title{t}") },
     .package = "tardoc")
   suppressWarnings({ get_fn_docs("add", f); get_fn_docs("add", f); get_fn_docs("add", f) })
   expect_identical(calls, 1L)
@@ -139,7 +139,7 @@ test_that("an edited file is not served from the cache", {
   tmp <- withr::local_tempdir(); f <- write_mock_r_file(tmp, "y.R")
   calls <- 0L
   local_mocked_bindings(
-    .file_to_rd = function(file) { calls <<- calls + 1L; list() }, .package = "tardoc")
+    .file_to_rd = function(file, ...) { calls <<- calls + 1L; list() }, .package = "tardoc")
   suppressWarnings(get_fn_docs("add", f))
   cat("# changed\n", file = f, append = TRUE)
   suppressWarnings(get_fn_docs("add", f))
