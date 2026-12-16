@@ -178,3 +178,12 @@ test_that("a timestamp column is shown as a date, not epoch milliseconds", {
   expect_match(tpl_ui("analytics.html"), "isoString|toISOString", ignore.case = TRUE)
   expect_match(tpl_ui("wasm_analytics.html"), "/^Timestamp/.test(String(f.type))", fixed = TRUE)
 })
+
+test_that("the inspect panel opens a function on the Functions tab, not as a target", {
+  s <- tpl_ui()
+  # "Open full page" used to call showTab('targets') / loadPage('targets', id)
+  # for every node, so a function opened under #targets: with no content.
+  expect_match(s, "const type = n.kind === 'function' ? 'functions' : 'targets';", fixed = TRUE)
+  expect_false(grepl("showTab('targets');\n    loadPage('targets', n.id);", s, fixed = TRUE))
+  expect_match(s, "showTab(type);\n    loadPage(type, n.id);", fixed = TRUE)
+})
