@@ -43,9 +43,7 @@ when it is a dynamic target, any error or warnings, build details (format,
 repository, iteration, last built, runtime, size), and its neighbours as
 clickable chips. **Open full page →** navigates the viewer to that target.
 
-The graph is React Flow, not mermaid — the
-[design note](notes/visualisation-prototypes.html) has the reasoning, what a node
-exposes, and where the branching fields come from. The generated `.md` files
+The graph is React Flow, not mermaid. The generated `.md` files
 still carry a `mermaid` fence so they render on GitHub and anywhere else markdown
 is read; the viewer replaces that fence with a live graph built from the same
 data.

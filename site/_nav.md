@@ -6,5 +6,4 @@
 [Publishing](/publishing.html)
 [Manual](/manual.html)
 [Examples](/examples.html)
-[Design notes](/notes/)
 [Live demo](/example/)

@@ -232,7 +232,7 @@ Optional (`Suggests`):
 
 `callr` is a suggestion rather than an import on purpose: where no R subprocess
 can be spawned — webR, for instance — tardoc reads the pipeline in the current
-session instead. See the [webR note](notes/webr-feasibility.html).
+session instead.
 
 ## Where next
 
