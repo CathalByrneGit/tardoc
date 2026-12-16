@@ -63,3 +63,24 @@ test_that("notes a person wrote are never overwritten", {
   suppressMessages(document_targets(root, check_outdated = FALSE))
   expect_equal(readLines(note), c("# My note on a", "", "Written by me."))
 })
+
+test_that("what documenting runs: top-level code, not function bodies; R/ here, _targets.R apart", {
+  root <- local_pipeline()
+  withr::defer(options(tardoc_test_r_flag = NULL, tardoc_test_targets_flag = NULL))
+  # A top-level statement in an R/ file, and a function that is only defined.
+  cat('\noptions(tardoc_test_r_flag = "r")\n',
+      'never_called <- function() writeLines("x", "NEVER_CALLED.txt")\n',
+      file = file.path(root, "R", "f.R"), append = TRUE)
+  # A top-level statement in _targets.R.
+  tr <- readLines(file.path(root, "_targets.R"))
+  writeLines(c('options(tardoc_test_targets_flag = "t")', tr), file.path(root, "_targets.R"))
+
+  suppressMessages(document_targets(root, check_outdated = FALSE))
+
+  # The files in R/ are sourced in this session, so what they set is still set...
+  expect_equal(getOption("tardoc_test_r_flag"), "r")
+  # ...while _targets.R is evaluated in a separate process, which cannot reach here.
+  expect_null(getOption("tardoc_test_targets_flag"))
+  # A function that is defined but never called is never run.
+  expect_false(file.exists(file.path(root, "NEVER_CALLED.txt")))
+})

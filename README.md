@@ -19,6 +19,15 @@ tardoc::document_targets(pkg_name = "My pipeline")
 tardoc::view_tardoc()
 ```
 
+> [!WARNING]
+> **tardoc runs code from your project.** To document a pipeline it executes
+> `_targets.R` (in a separate R process) and the top-level code of your `R/` files
+> (in your own session), as `tar_source()` would. It never runs your targets and
+> never changes your store or your files, but a top-level statement that reaches
+> outside — a database connection, a request, a file write, `setwd()` — runs every
+> time. Keep top-level code free of side effects.
+> [Details](https://cathalbyrnegit.github.io/tardoc/get-started.html#sec:does-it-change-my-pipeline).
+
 ![The tardoc viewer showing an interactive targets pipeline dependency graph](man/figures/viewer-overview.png)
 
 Nothing in that screenshot is hand-written: every page, badge and graph comes
@@ -73,9 +82,14 @@ database, `ellmer` for chat) and download their DuckDB extensions the first time
 * **It does not touch your pipeline.** It reads the store with `targets`'
   read-only functions, never runs your targets, and writes only into its own
   `tardoc/` folder (plus an `llms.txt` it will not write over if you already have
-  one). It does execute `_targets.R` and the top-level code of your `R/` files,
-  as `tar_source()` would. A test checks all of this; the details are in
-  [Get started](https://cathalbyrnegit.github.io/tardoc/get-started.html).
+  one). It does execute code, though: `_targets.R` (in a separate R process, as
+  every `targets` command does) and the *top-level* code of your `R/` files (in
+  your own session, as `tar_source()` would). Function bodies never run, but a
+  top-level statement that reaches outside — opening a database connection, making
+  a request, writing a file, changing options or the working directory — runs each
+  time you document, so keep top-level code free of side effects. A test checks
+  that your files are left unchanged and that this is what runs; the details are
+  in [Get started](https://cathalbyrnegit.github.io/tardoc/get-started.html).
 * **On Linux, `libglpk.so.40: cannot open shared object file`.** This comes from
   `igraph`, which `targets` itself depends on, when its binary package is
   installed without the system library it was built against. Install it and

@@ -128,6 +128,12 @@ Two conventions protect your own writing:
 
 ## Does it change my pipeline?
 
+> **⚠️ Warning: tardoc runs code from your project.** It never runs your targets
+> and never changes your store or files, but it does execute `_targets.R` and the
+> top-level code of your `R/` files (see *What it runs* below). A top-level
+> statement that reaches outside — a database connection, a request, a file write,
+> `setwd()` — runs every time you document.
+
 No, and a test checks it: it hashes every file in a project before and after
 `document_targets()` and fails if anything outside tardoc's own output changed.
 
@@ -145,12 +151,35 @@ tardoc did not write it, tardoc leaves it alone and writes its own to
 and a `reports/` folder that carries tardoc's own marker file.
 
 **What it runs.** It does not run your targets. It does execute code, though,
-and you should know which: `_targets.R` (as every `targets` command does), and the
-top-level code of the files in `R/`, because reading a function's documentation
-means sourcing the file. That is the same code `tar_source()` runs when you run
-the pipeline, so a file that is safe to `tar_source()` is safe here. If you
-would not want a file's top-level code to run when you only wanted to *look* at
-your pipeline, keep side effects inside functions.
+and you should know exactly which:
+
+- **Top-level code, not function bodies.** A function that is only *defined*
+  never runs: `fetch <- function() download(...)` is harmless. A top-level
+  *statement* does run — `con <- DBI::dbConnect(...)`, a download, a file write,
+  `setwd()`, `options()` — every time you run `document_targets()`.
+- **`_targets.R` runs in a separate R process**, as it does for every `targets`
+  command, so what it does cannot change your session.
+- **The files in `R/` run in your own session**, because reading a function's
+  documentation means sourcing the file. An `options()` call or a changed working
+  directory at the top level of one of them is still in effect afterwards, and a
+  package it loads stays loaded. Objects it defines do not appear in your global
+  environment.
+
+That is the same code `tar_source()` runs when you run the pipeline, so a file
+that is safe to `tar_source()` is safe here. If you would not want a file's
+top-level code to run when you only wanted to *look* at your pipeline, keep side
+effects inside functions.
+
+**What it sends off your machine.** By default, nothing: the pages are written
+locally. Two opt-in features send content to a service you choose. `llm = TRUE`
+sends each target's command and each function's source to the LLM provider you
+configure, to write descriptions and explanations; and the chat tab of
+`view_tardoc_db(llm_chat = ...)` sends your questions, and the results of the
+queries the model runs, to the provider behind the `Chat` object you pass. If
+your code is private, check what that provider does with it, or use a local model.
+The generated pages also load their libraries (React Flow, DuckDB-WASM, and the
+SQL editor) from public CDNs when opened, and the optional DuckDB extensions are
+downloaded from DuckDB's repository the first time you use them.
 
 **Which docs folder.** Pick a folder of its own. The default `tardoc/` is one;
 pointing `site_dir` at a folder that already holds other work means tardoc's
