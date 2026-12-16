@@ -48,7 +48,7 @@ generate_search_index <- function(targets_data, function_names, cfg) {
     # shape; a function in another language carries its comment's first block.
     src_file   <- .find_function_file(fn_name, .function_r_files(cfg))
     docs       <- if (!is.null(src_file)) {
-      suppressWarnings(get_fn_docs(fn_name, src_file))
+      suppressWarnings(get_fn_docs(fn_name, src_file, run_code = isTRUE(cfg$run_r_code)))
     } else NULL
     s          <- .function_summary(fn_name, cfg)
     short_desc <- if (!is.null(docs)) .extract_description(docs) else s$description

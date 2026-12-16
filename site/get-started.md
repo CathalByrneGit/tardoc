@@ -128,11 +128,11 @@ Two conventions protect your own writing:
 
 ## Does it change my pipeline?
 
-> **⚠️ Warning: tardoc runs code from your project.** It never runs your targets
-> and never changes your store or files, but it does execute `_targets.R` and the
-> top-level code of your `R/` files (see *What it runs* below). A top-level
-> statement that reaches outside — a database connection, a request, a file write,
-> `setwd()` — runs every time you document.
+> **⚠️ Warning: tardoc has to run your `_targets.R`.** If that file calls
+> `tar_source()`, the top-level code of your `R/` files runs too (see *What it
+> runs* below). A top-level statement that reaches outside — a database connection,
+> a request, a file write, `setwd()` — runs every time you document. tardoc never
+> runs your targets and never changes your store or files.
 
 No, and a test checks it: it hashes every file in a project before and after
 `document_targets()` and fails if anything outside tardoc's own output changed.
@@ -150,25 +150,34 @@ tardoc did not write it, tardoc leaves it alone and writes its own to
 `tardoc/llms.txt` instead. It deletes only what it made itself — its database,
 and a `reports/` folder that carries tardoc's own marker file.
 
-**What it runs.** It does not run your targets. It does execute code, though,
-and you should know exactly which:
+**What it runs.** It does not run your targets. It does run `_targets.R`, and you
+should know exactly what that means:
 
-- **Top-level code, not function bodies.** A function that is only *defined*
-  never runs: `fetch <- function() download(...)` is harmless. A top-level
-  *statement* does run — `con <- DBI::dbConnect(...)`, a download, a file write,
-  `setwd()`, `options()` — every time you run `document_targets()`.
 - **`_targets.R` runs in a separate R process**, as it does for every `targets`
-  command, so what it does cannot change your session.
-- **The files in `R/` run in your own session**, because reading a function's
-  documentation means sourcing the file. An `options()` call or a changed working
-  directory at the top level of one of them is still in effect afterwards, and a
-  package it loads stays loaded. Objects it defines do not appear in your global
-  environment.
+  command (tardoc asks `targets` for the manifest, the network and, if you ask for
+  freshness, the outdated targets, and each of those evaluates the file). What it
+  does cannot change your session.
+- **If `_targets.R` calls `tar_source()`, your `R/` files' top-level code runs
+  there** — a database connection, a download, a file write, `setwd()`, all of it,
+  once per `targets` command. This is `targets` working as designed and has nothing
+  to do with tardoc; it happens whenever you run `tar_manifest()`,
+  `tar_visnetwork()` or the pipeline itself. A function that is only *defined*
+  never runs: `fetch <- function() download(...)` is harmless.
+- **tardoc itself only reads your `R/` files.** To write a function's page it
+  evaluates just the file's `name <- function(...)` definitions, which creates the
+  function and never runs its body, its default arguments, or any other statement
+  in the file. So nothing in `R/` runs in *your own session*, and nothing runs a
+  second time because of tardoc. Roxygen's `@eval` tags, which run code by design,
+  are skipped.
 
-That is the same code `tar_source()` runs when you run the pipeline, so a file
-that is safe to `tar_source()` is safe here. If you would not want a file's
-top-level code to run when you only wanted to *look* at your pipeline, keep side
-effects inside functions.
+Two consequences. First, keep side effects out of top-level code, as `targets`
+recommends anyway: a file that is safe to `tar_source()` is safe here. Second,
+reading has a cost: an object built by a *call* rather than written as
+`name <- function(...)` — a function factory, a decorator — is not documented,
+because nothing builds it. If you need those documented, pass
+`run_r_code = TRUE`: tardoc then sources each `R/` file in your own session, which
+runs its top-level code there, so `options()`, `setwd()` and loaded packages
+persist afterwards.
 
 **What it sends off your machine.** By default, nothing: the pages are written
 locally. Two opt-in features send content to a service you choose. `llm = TRUE`

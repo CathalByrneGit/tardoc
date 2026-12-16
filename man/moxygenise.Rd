@@ -4,12 +4,18 @@
 \alias{moxygenise}
 \title{Generate Rd documentation from roxygen comments (whole directory)}
 \usage{
-moxygenise(codepath, manpath)
+moxygenise(codepath, manpath, run_code = FALSE)
 }
 \arguments{
 \item{codepath}{Character. Path to directory containing R source files.}
 
 \item{manpath}{Character. Path to directory where \code{.Rd} files will be saved.}
+
+\item{run_code}{Logical. \code{FALSE} (the default) reads each file without running
+it: only its \verb{name <- function(...)} definitions are evaluated, which
+creates the functions and runs nothing. \code{TRUE} sources the whole file, so
+its top-level code runs; needed only to document objects that are built by
+a call (a function factory, a decorator).}
 }
 \value{
 Invisibly \code{NULL}.

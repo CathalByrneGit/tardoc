@@ -21,7 +21,8 @@ document_targets(
   check_outdated = TRUE,
   group_by = "auto",
   code_dirs = NULL,
-  code_languages = NULL
+  code_languages = NULL,
+  run_r_code = FALSE
 )
 }
 \arguments{
@@ -87,6 +88,11 @@ from the \code{tar_source()} calls in \verb{_targets.R}. See \code{\link[=build_
 tree-sitter: e.g. \code{c("python", "javascript")}. \code{NULL} (default) is R only.
 Needs the \code{duckdb} package and installs the \code{sitting_duck} extension on
 first use. See \code{\link[=build_site_config]{build_site_config()}}.}
+
+\item{run_r_code}{\code{FALSE} (default): the \verb{R/} files are read, not run, so
+nothing at the top level of them executes; only their function definitions
+are evaluated. \code{TRUE} sources them (their top-level code runs, in your own
+session). See \code{\link[=build_site_config]{build_site_config()}}.}
 }
 \value{
 The \code{cfg} list, invisibly.

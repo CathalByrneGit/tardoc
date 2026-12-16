@@ -21,9 +21,11 @@ generate_all_function_pages <- function(cfg) {
     # be a regex for discovery plus a source() and deparse() for the body:
     # the regex only matched `name <- function` at column one, and deparse
     # showed R's reconstruction of the parsed object, which has had every
-    # comment stripped out of it. This read does not execute the file; the
-    # roxygen pass in get_fn_docs() below still does (roxygen2 builds an
-    # environment by sourcing it), so top-level code in R/ runs once per file.
+    # comment stripped out of it. Nothing here executes the file, and by default
+    # neither does the roxygen pass in get_fn_docs() below: it documents against
+    # an environment holding only the file's function definitions (see
+    # .definitions_env()). Only with `run_r_code = TRUE` is the file sourced, and
+    # its top-level code runs once per file.
     defs <- .file_functions(file)
 
     for (func_name in names(defs)) {
@@ -31,7 +33,8 @@ generate_all_function_pages <- function(cfg) {
 
       fun_code <- defs[[func_name]]$text
 
-      docs_md <- suppressWarnings(get_fn_docs(func_name, file))
+      docs_md <- suppressWarnings(get_fn_docs(func_name, file,
+                                              run_code = isTRUE(cfg$run_r_code)))
       if (is.null(docs_md)) docs_md <- .no_roxygen_msg()
 
       repo_href <- .function_repo_link(func_name, file, cfg,

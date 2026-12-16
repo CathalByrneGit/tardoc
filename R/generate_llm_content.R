@@ -87,7 +87,7 @@ generate_llm_content <- function(targets_data, function_names, cfg,
     # and sourcing the file executed the user's top-level code to get at it.
     code <- .file_functions(src)[[fn]]$text
     if (is.null(code)) next
-    docs <- suppressWarnings(get_fn_docs(fn, src))
+    docs <- suppressWarnings(get_fn_docs(fn, src, run_code = isTRUE(cfg$run_r_code)))
     page <- file.path(cfg$functions_dir, paste0(fn, ".md"))
     key  <- .explanation_key(code, docs)
 
@@ -242,7 +242,7 @@ generate_llm_content <- function(targets_data, function_names, cfg,
     if (is.null(src)) next
     code <- .file_functions(src)[[fn]]$text
     if (is.null(code)) next
-    docs <- suppressWarnings(get_fn_docs(fn, src))
+    docs <- suppressWarnings(get_fn_docs(fn, src, run_code = isTRUE(cfg$run_r_code)))
     expl <- cache[[.explanation_key(code, docs)]]
     if (is.null(expl) || !nzchar(expl)) next
     .inject_explanation(file.path(cfg$functions_dir, paste0(fn, ".md")), expl)

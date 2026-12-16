@@ -112,7 +112,7 @@ generate_llms_txt <- function(targets_data,
     # failing file aborted the whole llms.txt.
     for (func_name in .file_defines(file)) {
       # suppressWarnings: NULL return for undocumented functions is expected
-      docs <- suppressWarnings(get_fn_docs(func_name, file))
+      docs <- suppressWarnings(get_fn_docs(func_name, file, run_code = isTRUE(cfg$run_r_code)))
 
       short_desc <- if (!is.null(docs)) {
         .extract_description(docs)

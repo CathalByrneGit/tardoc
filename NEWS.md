@@ -41,6 +41,11 @@ entry summarises what the package does today and what is known to be rough.
 * `code_languages = c("python", ...)` documents functions in other languages
   with tree-sitter (the `sitting_duck` extension).
 * `db_extensions = TRUE` builds the embedding, notes-search and MCP layers.
+* `run_r_code = FALSE` (the default) reads your `R/` files without running them:
+  tardoc evaluates only their `name <- function(...)` definitions, so none of
+  their top-level code runs in your session (it still runs in the separate
+  process where `_targets.R` calls `tar_source()`, as for any `targets` command).
+  `run_r_code = TRUE` sources them instead, to document objects built by a call.
 * `llm = TRUE` writes missing descriptions and function explanations; they are
   cached, so a plain rerun keeps them.
 

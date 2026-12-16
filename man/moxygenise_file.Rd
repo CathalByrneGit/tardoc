@@ -4,12 +4,14 @@
 \alias{moxygenise_file}
 \title{Generate Rd documentation from a single R script}
 \usage{
-moxygenise_file(file, manpath)
+moxygenise_file(file, manpath, run_code = FALSE)
 }
 \arguments{
 \item{file}{Character. Path to a single \code{.R} source file.}
 
 \item{manpath}{Character. Path to directory where \code{.Rd} files will be saved.}
+
+\item{run_code}{Logical. See \code{\link[=moxygenise]{moxygenise()}}. Default \code{FALSE}.}
 }
 \value{
 Invisibly \code{NULL}.

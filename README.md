@@ -20,12 +20,14 @@ tardoc::view_tardoc()
 ```
 
 > [!WARNING]
-> **tardoc runs code from your project.** To document a pipeline it executes
-> `_targets.R` (in a separate R process) and the top-level code of your `R/` files
-> (in your own session), as `tar_source()` would. It never runs your targets and
-> never changes your store or your files, but a top-level statement that reaches
-> outside — a database connection, a request, a file write, `setwd()` — runs every
-> time. Keep top-level code free of side effects.
+> **tardoc has to run your `_targets.R`**, in a separate R process, as every
+> `targets` command does (`tar_manifest()`, `tar_visnetwork()`). If that file
+> calls `tar_source()`, the top-level code of your `R/` files runs there too — a
+> database connection, a request, a file write, `setwd()` — each time you
+> document. tardoc itself only *reads* your `R/` files: it never runs their
+> top-level code or your function bodies (`run_r_code = TRUE` opts in to sourcing
+> them), never runs your targets, and never changes your store or your files. Keep
+> top-level code free of side effects.
 > [Details](https://cathalbyrnegit.github.io/tardoc/get-started.html#sec:does-it-change-my-pipeline).
 
 ![The tardoc viewer showing an interactive targets pipeline dependency graph](man/figures/viewer-overview.png)
@@ -82,14 +84,12 @@ database, `ellmer` for chat) and download their DuckDB extensions the first time
 * **It does not touch your pipeline.** It reads the store with `targets`'
   read-only functions, never runs your targets, and writes only into its own
   `tardoc/` folder (plus an `llms.txt` it will not write over if you already have
-  one). It does execute code, though: `_targets.R` (in a separate R process, as
-  every `targets` command does) and the *top-level* code of your `R/` files (in
-  your own session, as `tar_source()` would). Function bodies never run, but a
-  top-level statement that reaches outside — opening a database connection, making
-  a request, writing a file, changing options or the working directory — runs each
-  time you document, so keep top-level code free of side effects. A test checks
-  that your files are left unchanged and that this is what runs; the details are
-  in [Get started](https://cathalbyrnegit.github.io/tardoc/get-started.html).
+  one). It does run `_targets.R` (in a separate R process, as every `targets`
+  command does), and through `tar_source()` that runs the top-level code of your
+  `R/` files, so keep that code free of side effects. tardoc itself only reads
+  your `R/` files; it does not run them. Tests check that your files are left
+  unchanged and exactly what runs; the details are in
+  [Get started](https://cathalbyrnegit.github.io/tardoc/get-started.html).
 * **On Linux, `libglpk.so.40: cannot open shared object file`.** This comes from
   `igraph`, which `targets` itself depends on, when its binary package is
   installed without the system library it was built against. Install it and

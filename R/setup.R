@@ -17,6 +17,14 @@
 #'   `tar_source()` calls in `_targets.R`, so `tar_source("code")` is enough;
 #'   with none found it falls back to `"R"`. R files are always read; see
 #'   `code_languages` for other languages.
+#' @param run_r_code   Whether reading the `R/` files may run them. `FALSE` (the
+#'   default): a file is read, not run -- only its `name <- function(...)`
+#'   definitions are evaluated, which creates the functions and executes nothing,
+#'   so a database connection, a download or a `setwd()` at the top of a file never
+#'   happens. `TRUE` sources each file, so its top-level code runs (in your own
+#'   session); needed only to document objects built by a call, such as a function
+#'   factory or a decorator, and for roxygen's `@eval` tags, which are skipped in
+#'   the default mode.
 #' @param code_languages Opt in to functions written in other languages.
 #'   `NULL` (the default) reads R only. A character vector such as
 #'   `c("python", "javascript")` also parses the files of those languages in
@@ -32,7 +40,7 @@
 #' @export
 build_site_config <- function(project_path = ".", site_dir = "tardoc",
                                repo_url = NULL, code_dirs = NULL,
-                               code_languages = NULL) {
+                               code_languages = NULL, run_r_code = FALSE) {
   # winslash = "/" so every derived path uses one separator on all platforms:
   # these paths end up inside SQL string literals, JSON and HTML, and
   # file.path() would otherwise mix "\\" and "/" on Windows.
@@ -51,6 +59,7 @@ build_site_config <- function(project_path = ".", site_dir = "tardoc",
     targets_store   = file.path(project_path, "_targets"),
     r_scripts_dir   = .resolve_code_dirs(project_path, code_dirs),
     code_languages  = .check_code_languages(code_languages),
+    run_r_code      = isTRUE(run_r_code),
     repo_url        = if (!is.null(repo_url)) sub("/?$", "/", repo_url) else NULL
   )
 }
