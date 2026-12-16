@@ -851,8 +851,11 @@ function rfOpen(id) {
   });
   rfPanel.querySelector('.open').onclick = function () {
     rfClose();
-    showTab('targets');
-    loadPage('targets', n.id);
+    // A function's page lives under Functions, not Targets: opening it as a
+    // target found no page ("No content found") and set a #targets: hash.
+    const type = n.kind === 'function' ? 'functions' : 'targets';
+    showTab(type);
+    loadPage(type, n.id);
   };
   rfPanel.scrollTop = 0;
 }
