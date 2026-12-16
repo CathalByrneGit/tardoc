@@ -187,3 +187,15 @@ test_that("the inspect panel opens a function on the Functions tab, not as a tar
   expect_false(grepl("showTab('targets');\n    loadPage('targets', n.id);", s, fixed = TRUE))
   expect_match(s, "showTab(type);\n    loadPage(type, n.id);", fixed = TRUE)
 })
+
+test_that("a search result opens its page: the key is plural, like the sidebar's rows", {
+  s <- tpl_ui()
+  # The search index says "target" / "function"; PAGE_MAP is keyed "targets:" /
+  # "functions:". The singular key found no page, so every click on a search
+  # result showed "No content found" (and set #target: in the address bar).
+  expect_match(s, "const tab = it.type === 'function' ? 'functions' : 'targets';", fixed = TRUE)
+  expect_match(s, "rfEsc(tab + ':' + it.name)", fixed = TRUE)
+  expect_false(grepl("rfEsc(it.type + ':' + it.name)", s, fixed = TRUE))
+  # ...and the keys the sidebar and the page map use are the plural ones.
+  expect_match(s, "PAGE_MAP[p.type + ':' + p.name]", fixed = TRUE)
+})

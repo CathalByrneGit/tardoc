@@ -1745,8 +1745,12 @@ function renderSearch(q) {
     '</span></div>' +
     shown.map(function (r) {
       const it = r.item;
+      // The search index says "target" / "function"; pages are keyed by the
+      // plural ("targets:name"), the same as the sidebar's rows. The singular
+      // matched no page, so every search result opened "No content found".
+      const tab = it.type === 'function' ? 'functions' : 'targets';
       return '<div class="search-result" data-key="' +
-               rfEsc(it.type + ':' + it.name) + '">' +
+               rfEsc(tab + ':' + it.name) + '">' +
              '<div class="search-result-name">' + rfEsc(it.name) +
                '<span class="item-type">' + rfEsc(it.type) + '</span></div>' +
              (it.description
