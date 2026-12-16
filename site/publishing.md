@@ -90,19 +90,6 @@ site at the root, and the generated viewer under `example/`. For your own
 pipeline repository, copy `pipeline-docs.yaml` as above rather than that file —
 it builds the project at the repository root.
 
-## Publishing the pipeline itself
-
-A static viewer is a description of a pipeline. The next step is shipping the
-pipeline: a reader opens a URL, gets the built store and the code, edits a
-function, and gets a correct incremental rebuild — no R, no Docker, no server.
-
-That works. `targets` runs under webR once it is told to read `_targets.R` in the
-current session, a built example pipeline ships in 26 KB, and GitHub Pages can
-host it without the cross-origin isolation headers webR is usually said to need.
-The measurements, the costs, and what a `publish_webr()` command would still have
-to settle are in the
-[webR design note](notes/webr-feasibility.html).
-
 ## Keeping the build history
 
 A target's page draws its runtime and size across its builds, from

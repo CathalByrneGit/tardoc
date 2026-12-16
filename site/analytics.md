@@ -148,7 +148,7 @@ browser console.
 > the **JSON** chip and serves the snapshot — rebuilt on every
 > `view_tardoc_db()` call, so it is current, just not live. Evidence, and what
 > to change after upgrading `duckdb`, are in the
-> [Quack design note](notes/quack-remote-access.html).
+> repository history.
 
 ### Semantic search
 

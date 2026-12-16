@@ -62,14 +62,13 @@ jobs:
 
       # litedown adds a subfolder to the nav bar when it already contains an
       # index.html, and it computes the nav before rendering anything -- so on a
-      # fresh checkout the Notes pages would be built but not linked. A
-      # backdated placeholder puts them in the nav; it is older than its own
-      # source, so fuse_site() still rebuilds it. site/example/ has no source of
-      # its own and is filled in below.
+      # fresh checkout the demo would be built but not linked. A backdated
+      # placeholder puts it in the nav. site/example/ has no source of its own
+      # and is filled in below.
       - name: Reserve the subfolder nav entries
         run: |
-          mkdir -p site/notes site/example
-          touch -d '2000-01-01' site/notes/index.html site/example/index.html
+          mkdir -p site/example
+          touch -d '2000-01-01' site/example/index.html
 
       - uses: yihui/actions/litedown-site@a0966f3483a38f17d4249ebaad538e0f6f5e0e1e  # main, pinned
         with:
