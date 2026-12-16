@@ -70,6 +70,12 @@ tardoc is at 0.6.0, under development, and installs from GitHub rather than CRAN
 It needs `targets`; the optional layers need more (`duckdb` for the analytics
 database, `ellmer` for chat) and download their DuckDB extensions the first time.
 
+* **It does not touch your pipeline.** It reads the store with `targets`'
+  read-only functions, never runs your targets, and writes only into its own
+  `tardoc/` folder (plus an `llms.txt` it will not write over if you already have
+  one). It does execute `_targets.R` and the top-level code of your `R/` files,
+  as `tar_source()` would. A test checks all of this; the details are in
+  [Get started](https://cathalbyrnegit.github.io/tardoc/get-started.html).
 * **On Linux, `libglpk.so.40: cannot open shared object file`.** This comes from
   `igraph`, which `targets` itself depends on, when its binary package is
   installed without the system library it was built against. Install it and
