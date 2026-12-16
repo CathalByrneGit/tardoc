@@ -126,6 +126,36 @@ Two conventions protect your own writing:
 - **Markers.** Generated content sits between `<!-- tardoc:generated -->`
   markers in the `.md` files. Anything you write outside them survives a re-run.
 
+## Does it change my pipeline?
+
+No, and a test checks it: it hashes every file in a project before and after
+`document_targets()` and fails if anything outside tardoc's own output changed.
+
+**What it reads.** `tar_manifest()`, `tar_network()`, `tar_outdated()`,
+`tar_meta()` and `tar_progress()` — the read-only ones. It never calls
+`tar_make()`, `tar_destroy()`, `tar_prune()`, `tar_delete()` or anything else that
+writes to the store, so the store, your code and your data are left exactly as
+they were. A project with no store does not get one.
+
+**What it writes.** Only inside the docs folder (`tardoc/` by default), plus
+`llms.txt` in the project root. That `llms.txt` is the one exception to "inside
+the docs folder", so it is guarded: if a file with that name is already there and
+tardoc did not write it, tardoc leaves it alone and writes its own to
+`tardoc/llms.txt` instead. It deletes only what it made itself — its database,
+and a `reports/` folder that carries tardoc's own marker file.
+
+**What it runs.** It does not run your targets. It does execute code, though,
+and you should know which: `_targets.R` (as every `targets` command does), and the
+top-level code of the files in `R/`, because reading a function's documentation
+means sourcing the file. That is the same code `tar_source()` runs when you run
+the pipeline, so a file that is safe to `tar_source()` is safe here. If you
+would not want a file's top-level code to run when you only wanted to *look* at
+your pipeline, keep side effects inside functions.
+
+**Which docs folder.** Pick a folder of its own. The default `tardoc/` is one;
+pointing `site_dir` at a folder that already holds other work means tardoc's
+`targets/` and `functions/` pages share it.
+
 `llms.txt` is written at the project root following
 [llmstxt.org](https://llmstxt.org) — paste it into any LLM conversation for
 pipeline context with no indexing step.

@@ -61,3 +61,31 @@ test_that("llms.txt includes project description blockquote when provided", {
   content <- paste(.make_llms(tmp, project_desc = "A modelling pipeline."), collapse = "\n")
   expect_match(content, "A modelling pipeline.")
 })
+
+test_that("a llms.txt the project wrote itself is never overwritten", {
+  tmp <- withr::local_tempdir()
+  own <- file.path(tmp, "llms.txt")
+  writeLines(c("# My project", "", "Hand-written guidance for LLMs."), own)
+  cfg <- mock_cfg(tmp); setup_site_dirs(cfg)
+  expect_message(path <- generate_llms_txt(mock_targets_data(), cfg, project_title = "T"),
+                 "left alone")
+  expect_equal(readLines(own), c("# My project", "", "Hand-written guidance for LLMs."))
+  # tardoc's own goes beside the rest of its output instead.
+  expect_equal(normalizePath(path), normalizePath(file.path(cfg$site_path, "llms.txt")))
+  expect_true(file.exists(path))
+})
+
+test_that("a llms.txt tardoc wrote is refreshed, marker or not (older versions had none)", {
+  tmp <- withr::local_tempdir(); cfg <- mock_cfg(tmp); setup_site_dirs(cfg)
+  generate_llms_txt(mock_targets_data(), cfg, project_title = "First")
+  expect_true(any(readLines(file.path(tmp, "llms.txt")) == .llms_marker()))
+  generate_llms_txt(mock_targets_data(), cfg, project_title = "Second")
+  expect_match(readLines(file.path(tmp, "llms.txt"))[1], "Second")
+  expect_false(file.exists(file.path(cfg$site_path, "llms.txt")))
+
+  # A file from before the marker existed, recognised by its opening sentence.
+  writeLines(c("# Old", "", "This file is intended for LLM consumption. It summarises the targets",
+               "pipeline and R functions in plain text."), file.path(tmp, "llms.txt"))
+  generate_llms_txt(mock_targets_data(), cfg, project_title = "Third")
+  expect_match(readLines(file.path(tmp, "llms.txt"))[1], "Third")
+})

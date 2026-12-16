@@ -137,8 +137,8 @@ document_targets <- function(project_path  = ".",
   record_run_snapshot(targets_data, cfg)
 
   generate_search_index(targets_data, function_names, cfg)
-  generate_llms_txt(targets_data, cfg,
-                     project_title = pkg_name, project_desc = pkg_desc)
+  llms_path <- generate_llms_txt(targets_data, cfg,
+                                 project_title = pkg_name, project_desc = pkg_desc)
 
   # Tier 1: self-contained viewer
   generate_viewer(targets_data, function_names, cfg, pkg_name,
@@ -167,7 +167,7 @@ document_targets <- function(project_path  = ".",
     "  Tier 3 (server):     tardoc::view_tardoc_db()\n",
     "  Tier 3 + chat:       tardoc::view_tardoc_db(llm_chat = ellmer::chat_openai())\n",
     "  MCP (Claude Desktop): tardoc::serve_tardoc_mcp()\n",
-    "  LLMs:                ", file.path(cfg$project_path, "llms.txt"), "\n",
+    "  LLMs:                ", llms_path, "\n",
     if (isTRUE(llm)) "" else
       "\nTip: rerun with llm=TRUE to auto-generate missing descriptions.\n"
   )
