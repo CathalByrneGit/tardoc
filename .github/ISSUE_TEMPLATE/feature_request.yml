@@ -1,0 +1,20 @@
+name: Feature request or question
+description: An idea, or something you could not work out from the docs
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Start with the problem rather than the solution; there may already be a way.
+    validations:
+      required: true
+  - type: textarea
+    id: pipeline
+    attributes:
+      label: About your pipeline
+      description: Roughly how many targets, whether it uses dynamic branching or non-R code, and where the docs would be read (local, CI, a static site).
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
