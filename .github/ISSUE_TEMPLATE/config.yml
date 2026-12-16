@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://cathalbyrnegit.github.io/tardoc/
+    about: Get started, the viewer, analytics and publishing. Worth a look before filing.

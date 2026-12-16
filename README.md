@@ -56,6 +56,31 @@ A store does not have to exist. `tar_manifest()` and `tar_network()` read
 `_targets.R` alone, so a pipeline that has never been run documents fully — with
 every target reading `Not built`, which is accurate rather than a gap.
 
+## Where it fits
+
+`targets` already draws the dependency graph (`tar_visnetwork()`, `tar_mermaid()`),
+and tardoc does not replace those. It is for the pages around the graph: a page
+for every target and function with its status, timings and source, your own notes
+beside them, the history of builds, and SQL over all of it — as files you can
+publish or send to someone who does not run R.
+
+## Requirements and troubleshooting
+
+tardoc is at 0.6.0, under development, and installs from GitHub rather than CRAN.
+It needs `targets`; the optional layers need more (`duckdb` for the analytics
+database, `ellmer` for chat) and download their DuckDB extensions the first time.
+
+* **On Linux, `libglpk.so.40: cannot open shared object file`.** This comes from
+  `igraph`, which `targets` itself depends on, when its binary package is
+  installed without the system library it was built against. Install it and
+  retry: `sudo apt-get install libglpk-dev` (Debian/Ubuntu).
+* **On Windows,** the community-extension layers (`db_extensions = TRUE`,
+  `code_languages`) are not tested: loading them ended the R session in CI. The
+  viewer and the static analytics page are tested there.
+* **A page that does not load** usually needs the CDN. The viewer and analytics
+  pages fetch their libraries (React Flow, DuckDB-WASM) from jsDelivr and cdnjs,
+  so they need a network connection the first time.
+
 ## Documentation
 
 Full documentation is at

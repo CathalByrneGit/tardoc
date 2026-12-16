@@ -1,0 +1,52 @@
+name: Bug report
+description: Something tardoc generated is wrong, missing, or does not load
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The more of this you can fill in, the faster it gets fixed.
+        If `document_targets()` stops with `libglpk.so.40: cannot open shared object file`,
+        that is `igraph` (a dependency of `targets`) missing a system library, not tardoc:
+        see the README, "Requirements and troubleshooting".
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it go wrong?
+      options:
+        - document_targets() fails or warns
+        - The viewer (viewer.html)
+        - The static analytics page (wasm_analytics.html)
+        - The live server (view_tardoc_db())
+        - code_languages / non-R code
+        - llm = TRUE / chat / MCP
+        - Documentation
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The exact call, and a small `_targets.R` if you can share one. A pipeline of two or three targets that shows the problem is ideal.
+      render: r
+  - type: textarea
+    id: console
+    attributes:
+      label: Error message, or the browser console
+      description: For a page that does not load, open the browser's developer console (F12) and paste any red errors.
+      render: text
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `sessionInfo()`, and for a page problem your browser and version.
+      render: text
+    validations:
+      required: true
