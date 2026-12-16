@@ -46,6 +46,9 @@ entry summarises what the package does today and what is known to be rough.
   their top-level code runs in your session (it still runs in the separate
   process where `_targets.R` calls `tar_source()`, as for any `targets` command).
   `run_r_code = TRUE` sources them instead, to document objects built by a call.
+  Roxygen `@eval`, `@evalRd` and `@evalNamespace` tags are skipped unless
+  `run_r_code = TRUE`, and objects built by a call (a factory, a decorator) are
+  not documented by default.
 * `llm = TRUE` writes missing descriptions and function explanations; they are
   cached, so a plain rerun keeps them.
 
