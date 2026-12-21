@@ -53,7 +53,10 @@ entry summarises what the package does today and what is known to be rough.
   not documented by default.
 * `previews = TRUE` adds a summary of what each built target holds to the viewer
   and the target's page: class, dimensions, column names and types, and the first
-  five rows with each cell cut short. It is the one feature that opens stored
+  five rows with each cell cut short. Other values get what suits them: a model
+  its formula, fit and coefficients, a test its statistic and p-value, a plot its
+  layers and labels (never drawn), a series its span, a vector its range, and
+  anything else the first lines of `str()`. It is the one feature that opens stored
   objects (read-only), so it is off by default, skips anything over
   `preview_max_mb` (10 MB) and file, branched and remote targets, and the rows it
   shows are published with the site.

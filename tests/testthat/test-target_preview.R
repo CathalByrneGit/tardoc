@@ -134,12 +134,11 @@ test_that("a previewed value reaches the viewer", {
   expect_match(html, "S-9", fixed = TRUE)
 })
 
-test_that("a classed object is described by str(), and a factor says how many levels", {
-  fit <- stats::lm(mpg ~ wt, data = datasets::mtcars)
-  s <- .summarise_value(fit)
+test_that("a classed object without a tailored summary is described by str()", {
+  s <- .summarise_value(structure(list(a = 1:10, b = "x"), class = "custom_fit"))
   expect_equal(s$kind, "other")
-  expect_equal(s$class, "lm")
-  expect_gt(length(s$structure), 3L)
+  expect_null(s$facts)
+  expect_gt(length(s$structure), 1L)
   expect_lte(length(s$structure), 14L)
   expect_true(all(nchar(s$structure) <= 80L))
 
@@ -160,4 +159,72 @@ test_that("an object that cannot be described gives no lines, not an error", {
   bad <- structure(list(), class = "explodes")
   registerS3method("str", "explodes", function(object, ...) stop("no"))
   expect_equal(.structure_lines(bad), character())
+})
+
+fact <- function(s, label) {
+  hit <- Filter(function(f) f$label == label, s$facts)
+  if (length(hit)) hit[[1]]$value else NA_character_
+}
+
+test_that("an lm is summarised by formula, fit and coefficients", {
+  s <- .summarise_value(stats::lm(mpg ~ wt, data = datasets::mtcars))
+  expect_equal(s$class, "lm")
+  expect_equal(fact(s, "formula"), "mpg ~ wt")
+  expect_equal(fact(s, "observations"), "32")
+  expect_match(fact(s, "R\u00b2"), "^0\\.75")
+  expect_equal(vapply(s$coefficients$columns, `[[`, "", "name")[1:2], c("term", "Estimate"))
+  expect_equal(s$coefficients$head[[1]][1], "(Intercept)")
+  expect_null(s$structure)       # str() is only the fallback
+})
+
+test_that("a glm reports its family and deviance", {
+  s <- .summarise_value(stats::glm(am ~ wt, data = datasets::mtcars, family = stats::binomial()))
+  expect_match(fact(s, "family"), "binomial \\(logit link\\)")
+  expect_false(is.na(fact(s, "residual deviance")))
+  expect_false(is.na(fact(s, "AIC")))
+})
+
+test_that("a test result gives its statistic, p-value and method", {
+  s <- .summarise_value(stats::t.test(datasets::mtcars$mpg, mu = 20))
+  expect_match(fact(s, "test"), "t-test")
+  expect_false(is.na(fact(s, "t")))
+  expect_false(is.na(fact(s, "p-value")))
+  expect_false(is.na(fact(s, "confidence interval")))
+})
+
+test_that("a plot is described by its layers and labels, without being drawn", {
+  plot <- structure(list(
+    layers = list(list(geom = structure(list(), class = c("GeomPoint", "Geom"))),
+                  list(geom = structure(list(), class = c("GeomSmooth", "Geom")))),
+    labels = list(title = "Mileage", x = "Weight", y = "mpg"),
+    facet = structure(list(), class = c("FacetNull", "Facet"))
+  ), class = c("gg", "ggplot"))
+  registerS3method("print", "ggplot", function(x, ...) stop("drawn"))
+  s <- .summarise_value(plot)
+  expect_equal(fact(s, "layers"), "Point, Smooth")
+  expect_equal(fact(s, "title"), "Mileage")
+  expect_true(is.na(fact(s, "facets")))
+})
+
+test_that("a time series gives its span and frequency", {
+  s <- .summarise_value(stats::ts(1:24, start = c(2020, 1), frequency = 12))
+  expect_equal(fact(s, "start"), "2020-1")
+  expect_equal(fact(s, "end"), "2021-12")
+  expect_equal(fact(s, "frequency"), "12")
+})
+
+test_that("vectors get a few describing numbers", {
+  expect_equal(fact(.summarise_value(c(1, 5, NA, 9)), "max"), "9")
+  expect_equal(fact(.summarise_value(c(1, 5, NA, 9)), "missing"), "1")
+  d <- .summarise_value(as.Date(c("2024-03-01", "2025-01-15")))
+  expect_equal(c(fact(d, "from"), fact(d, "to")), c("2024-03-01", "2025-01-15"))
+  expect_equal(fact(.summarise_value(c("a", "b", "a")), "distinct"), "2")
+  expect_equal(fact(.summarise_value(c(TRUE, FALSE, TRUE)), "TRUE"), "2")
+})
+
+test_that("a model that cannot be summarised falls back to str()", {
+  bad <- structure(list(), class = c("lm"))
+  s <- .summarise_value(bad)
+  expect_equal(s$kind, "other")
+  expect_null(s$facts)
 })

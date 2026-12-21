@@ -52,10 +52,16 @@
                 columns = cols_info, head = body,
                 more_cols = max(0L, ncol(df) - length(show))))
   }
+  # A series is a numeric vector, but its span matters more than its values.
+  if (inherits(x, "ts")) {
+    ts <- .tailored_summary(x)
+    if (!is.null(ts)) return(list(kind = "other", class = cl, facts = ts$facts))
+  }
   if (is.atomic(x) && !is.null(x)) {
     n <- min(length(x), rows * 2L)
     return(list(kind = "vector", class = cl, type = typeof(x), length = length(x),
                 levels = if (is.factor(x)) nlevels(x) else NULL,
+                facts = .vector_facts(x),
                 head = vapply(seq_len(n), function(i) cell(x[i]), character(1))))
   }
   # A list with a class of its own -- a model, a plot, a fitted workflow -- says
@@ -69,7 +75,131 @@
     })
     return(list(kind = "list", class = cl, length = length(x), items = items))
   }
-  list(kind = "other", class = cl, structure = .structure_lines(x, width = width * 2L))
+  tailored <- .tailored_summary(x)
+  list(kind = "other", class = cl, facts = tailored$facts,
+       coefficients = tailored$coefficients,
+       structure = if (is.null(tailored)) .structure_lines(x, width = width * 2L))
+}
+
+.fact <- function(label, value) list(label = label, value = as.character(value)[1])
+.num  <- function(v, digits = 4L) {
+  if (is.null(v) || !length(v) || is.na(v[1])) return("NA")
+  trimws(formatC(v[1], digits = digits, format = "g"))
+}
+
+#' A few numbers that describe a vector
+#'
+#' Range and centre for numbers, the span for dates and times, the number of
+#' distinct values for text and factors, and how many are `TRUE` for logicals.
+#' `NULL` when there is nothing to add.
+#'
+#' @param x An atomic vector.
+#' @return A list of `label`/`value` pairs, or `NULL`.
+#' @keywords internal
+.vector_facts <- function(x) {
+  tryCatch({
+    na <- sum(is.na(x))
+    out <- if (inherits(x, c("Date", "POSIXct"))) {
+      r <- range(x, na.rm = TRUE)
+      list(.fact("from", format(r[1])), .fact("to", format(r[2])))
+    } else if (is.factor(x) || is.character(x)) {
+      list(.fact("distinct", length(unique(x))))
+    } else if (is.logical(x)) {
+      list(.fact("TRUE", sum(x, na.rm = TRUE)), .fact("FALSE", sum(!x, na.rm = TRUE)))
+    } else if (is.numeric(x)) {
+      list(.fact("min", .num(min(x, na.rm = TRUE))), .fact("median", .num(stats::median(x, na.rm = TRUE))),
+           .fact("mean", .num(mean(x, na.rm = TRUE))), .fact("max", .num(max(x, na.rm = TRUE))))
+    } else NULL
+    if (na > 0L) out <- c(out, list(.fact("missing", na)))
+    out
+  }, error = function(e) NULL, warning = function(w) NULL)
+}
+
+#' A readable summary of a model, test, plot or time series
+#'
+#' For the object types people most often keep in a pipeline: the numbers that
+#' `print()` would show, worked out directly. Nothing is printed or drawn, so a
+#' plot is described by its layers and labels rather than rendered. Anything
+#' else, or any failure, returns `NULL` and the caller falls back to `str()`.
+#'
+#' @param x Any R object.
+#' @return `NULL`, or a list with `facts` (label/value pairs) and optionally
+#'   `coefficients` (a `columns`/`head` table).
+#' @keywords internal
+.tailored_summary <- function(x) {
+  tryCatch({
+    if (inherits(x, "glm"))        .summary_glm(x)
+    else if (inherits(x, "lm"))    .summary_lm(x)
+    else if (inherits(x, "htest")) .summary_htest(x)
+    else if (inherits(x, "ggplot")) .summary_ggplot(x)
+    else if (inherits(x, "ts"))    .summary_ts(x)
+    else NULL
+  }, error = function(e) NULL, warning = function(w) NULL)
+}
+
+.coef_table <- function(m, max_rows = 10L) {
+  m <- m[seq_len(min(nrow(m), max_rows)), , drop = FALSE]
+  cols <- colnames(m)
+  list(columns = c(list(list(name = "term", type = "")),
+                   lapply(cols, function(n) list(name = n, type = ""))),
+       head = lapply(seq_len(nrow(m)), function(i)
+         c(rownames(m)[i], vapply(seq_along(cols), function(j) .num(m[i, j]), ""))))
+}
+
+.summary_lm <- function(x) {
+  s <- summary(x)
+  f <- list(.fact("formula", paste(deparse(stats::formula(x), width.cutoff = 200L), collapse = " ")),
+            .fact("observations", length(stats::residuals(x))),
+            .fact("R\u00b2", .num(s$r.squared)),
+            .fact("adjusted R\u00b2", .num(s$adj.r.squared)),
+            .fact("residual std. error", .num(s$sigma)))
+  list(facts = f, coefficients = .coef_table(s$coefficients))
+}
+
+.summary_glm <- function(x) {
+  s <- summary(x)
+  f <- list(.fact("formula", paste(deparse(stats::formula(x), width.cutoff = 200L), collapse = " ")),
+            .fact("family", paste0(x$family$family, " (", x$family$link, " link)")),
+            .fact("observations", length(stats::residuals(x))),
+            .fact("null deviance", .num(x$null.deviance)),
+            .fact("residual deviance", .num(x$deviance)),
+            .fact("AIC", .num(x$aic)))
+  list(facts = f, coefficients = .coef_table(s$coefficients))
+}
+
+.summary_htest <- function(x) {
+  f <- list(.fact("test", x$method))
+  if (!is.null(x$statistic))
+    f <- c(f, list(.fact(names(x$statistic)[1], .num(x$statistic))))
+  if (!is.null(x$parameter))
+    f <- c(f, list(.fact(names(x$parameter)[1], .num(x$parameter))))
+  f <- c(f, list(.fact("p-value", .num(x$p.value))))
+  if (!is.null(x$alternative)) f <- c(f, list(.fact("alternative", x$alternative)))
+  if (!is.null(x$data.name))   f <- c(f, list(.fact("data", x$data.name)))
+  if (!is.null(x$conf.int))
+    f <- c(f, list(.fact("confidence interval",
+                         paste(.num(x$conf.int[1]), "to", .num(x$conf.int[2])))))
+  list(facts = f)
+}
+
+.summary_ggplot <- function(x) {
+  geoms <- vapply(x$layers, function(l) sub("^Geom", "", class(l$geom)[1]), "")
+  lab <- function(k) { v <- x$labels[[k]]; if (is.null(v) || !is.character(v)) NULL else v[1] }
+  f <- list(.fact("layers", if (length(geoms)) paste(geoms, collapse = ", ") else "none"))
+  for (k in c("title", "x", "y", "colour", "fill")) {
+    if (!is.null(lab(k))) f <- c(f, list(.fact(k, lab(k))))
+  }
+  if (!is.null(x$facet) && !inherits(x$facet, "FacetNull"))
+    f <- c(f, list(.fact("facets", sub("^Facet", "", class(x$facet)[1]))))
+  list(facts = f)
+}
+
+.summary_ts <- function(x) {
+  tp <- stats::tsp(x)
+  list(facts = list(.fact("start", paste(stats::start(x), collapse = "-")),
+                    .fact("end", paste(stats::end(x), collapse = "-")),
+                    .fact("frequency", tp[3]),
+                    .fact("observations", length(x))))
 }
 
 #' The first lines of `str()` for an object

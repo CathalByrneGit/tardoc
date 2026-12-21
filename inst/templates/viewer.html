@@ -207,6 +207,9 @@ table.pv th,table.pv td{padding:4px 10px;text-align:left;white-space:nowrap;bord
 table.pv th{background:#f8f9fa;font-weight:600;position:static}
 table.pv th small,.pv-vec small{display:block;font-weight:400;color:#6c7086;font-size:10px}
 .pv-vec small{display:inline}
+.pv-facts{display:grid;grid-template-columns:max-content 1fr;gap:3px 14px;margin:2px 0 8px;font-size:13px}
+.pv-facts dt{color:#6c7086}.pv-facts dd{color:#212529;margin:0;word-break:break-word;font-variant-numeric:tabular-nums}
+#rf-panel .pv-facts{font-size:12px}#rf-panel .pv-facts dt{color:#a6adc8}#rf-panel .pv-facts dd{color:#cdd6f4}
 .pv-str{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#fff;border:1px solid #dee2e6;
   border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:pre;color:#343a40;margin:0}
 #rf-panel .pv-str{background:#1e1e2e;border-color:#313244;color:#cdd6f4;font-size:11px}
@@ -876,6 +879,21 @@ function selectNodes(query, fnShown) {
 
 // What a target holds, when previews were switched on. Compact in the panel,
 // the same table under the status header on the target's own page.
+function pvTable(columns, rows) {
+  return '<div class="pv-scroll"><table class="pv"><thead><tr>' +
+    [].concat(columns).map(function (c) {
+      return '<th>' + rfEsc(c.name) + (c.type ? '<small>' + rfEsc(c.type) + '</small>' : '') + '</th>';
+    }).join('') + '</tr></thead><tbody>' +
+    [].concat(rows).map(function (r) {
+      return '<tr>' + [].concat(r).map(function (v) { return '<td>' + rfEsc(v) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+}
+function pvFacts(facts) {
+  if (!facts || !facts.length) return '';
+  return '<dl class="pv-facts">' + [].concat(facts).map(function (f) {
+    return '<dt>' + rfEsc(f.label) + '</dt><dd>' + rfEsc(f.value) + '</dd>';
+  }).join('') + '</dl>';
+}
 function previewHtml(name, compact) {
   const p = PREVIEWS[name];
   if (!p) return '';
@@ -886,19 +904,13 @@ function previewHtml(name, compact) {
   if (p.kind === 'table') {
     line = cls + ' &middot; ' + p.rows.toLocaleString() + ' rows &times; ' +
            p.cols.toLocaleString() + ' columns';
-    body = '<div class="pv-scroll"><table class="pv"><thead><tr>' +
-      p.columns.map(function (c) {
-        return '<th>' + rfEsc(c.name) + '<small>' + rfEsc(c.type) + '</small></th>';
-      }).join('') + '</tr></thead><tbody>' +
-      p.head.map(function (r) {
-        return '<tr>' + [].concat(r).map(function (v) { return '<td>' + rfEsc(v) + '</td>'; }).join('') + '</tr>';
-      }).join('') + '</tbody></table></div>' +
+    body = pvTable(p.columns, p.head) +
       '<p class="pv-note">first ' + p.head.length + (p.head.length === 1 ? ' row' : ' rows') +
       (p.more_cols ? ' &middot; ' + p.more_cols + ' more columns not shown' : '') + '</p>';
   } else if (p.kind === 'vector') {
     line = cls + ' &middot; ' + rfEsc(p.type) + ' of length ' + p.length.toLocaleString() +
            (p.levels ? ' &middot; ' + p.levels + ' levels' : '');
-    body = '<p class="pv-vec">' + [].concat(p.head).map(rfEsc).join(', ') +
+    body = pvFacts(p.facts) + '<p class="pv-vec">' + [].concat(p.head).map(rfEsc).join(', ') +
            (p.length > [].concat(p.head).length ? ', &hellip;' : '') + '</p>';
   } else if (p.kind === 'list') {
     line = cls + ' &middot; length ' + p.length.toLocaleString();
@@ -907,6 +919,8 @@ function previewHtml(name, compact) {
     }).join('<br>') + (p.length > p.items.length ? '<br>&hellip;' : '') + '</p>';
   } else {
     line = cls;
+    body = pvFacts(p.facts) +
+      (p.coefficients ? '<p class="pv-note">coefficients</p>' + pvTable(p.coefficients.columns, p.coefficients.head) : '');
     if (p.structure && p.structure.length)
       body = '<pre class="pv-str">' + [].concat(p.structure).map(rfEsc).join('\n') + '</pre>';
   }
