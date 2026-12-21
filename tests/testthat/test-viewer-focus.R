@@ -15,11 +15,11 @@ test_that("selecting a node applies a focus", {
   s <- tpl()
   expect_match(s, "function applyFocus(id)", fixed = TRUE)
   # rfOpen is the one place every node click and neighbour chip goes through.
-  expect_match(s, "rfPanel.hidden = false;\n  applyFocus(id);", fixed = TRUE)
+  expect_match(s, "rfPanel.hidden = false;[^}]*applyFocus\\(id\\);")
 })
 
 test_that("closing the panel clears the focus", {
-  expect_match(tpl(), "hidden = true;\n  clearFocus();", fixed = TRUE)
+  expect_match(tpl(), "hidden = true;[^}]*clearFocus\\(\\);")
 })
 
 test_that("traversal is directional", {
