@@ -37,14 +37,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
                     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #search-box{width:100%;padding:8px 10px;background:#313244;border:none;
             border-radius:6px;color:#cdd6f4;font-size:13px;margin-top:10px;outline:none}
-#search-box::placeholder{color:#6c7086}
-#nav-home{padding:8px 16px;cursor:pointer;font-size:12px;color:#6c7086;
+#search-box::placeholder{color:#a6adc8}
+#nav-home{padding:8px 16px;cursor:pointer;font-size:12px;color:#a6adc8;
           border-bottom:1px solid #313244;display:flex;align-items:center;gap:6px}
 #nav-home:hover,#nav-analytics:hover{color:#cba6f7;background:#313244}
-#nav-analytics{padding:8px 16px;font-size:12px;color:#6c7086;border-bottom:1px solid #313244;
+#nav-analytics{padding:8px 16px;font-size:12px;color:#a6adc8;border-bottom:1px solid #313244;
   display:flex;align-items:center;gap:6px;text-decoration:none}
 #nav-tabs{display:flex;border-bottom:1px solid #313244}
-.nav-tab{flex:1;padding:8px;background:none;border:none;color:#6c7086;
+.nav-tab{flex:1;padding:8px;background:none;border:none;color:#a6adc8;
          font-size:12px;cursor:pointer;font-weight:500}
 .nav-tab.active{color:#cba6f7;border-bottom:2px solid #cba6f7}
 #nav-list{overflow-y:auto;flex:1;padding:8px 0}
@@ -58,7 +58,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 .badge-err{background:rgba(243,139,168,.2);color:#f38ba8}
 .badge-warn{background:rgba(249,226,175,.18);color:#f9e2af}
 /* Not built is the neutral state, and often every row's state: recede. */
-.badge-na{background:transparent;color:#585b70;border:1px solid #3b3d52;
+.badge-na{background:transparent;color:#8c91a8;border:1px solid #3b3d52;
           font-weight:500;padding:1px 7px}
 #main{flex:1;overflow:hidden;display:flex;flex-direction:column}
 #content-area{flex:1;overflow-y:auto;padding:32px 40px}
@@ -153,6 +153,7 @@ td{padding:8px 12px;border:1px solid #dee2e6}
 blockquote{border-left:4px solid #cba6f7;padding:8px 16px;
            background:#f5f3ff;margin:16px 0;color:#4c1d95;border-radius:0 6px 6px 0}
 a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
+#home-panel p a,#home-panel li a,.md-body p a{text-decoration:underline;text-underline-offset:2px}
 .local-graph{height:340px;background:#1e1e2e;border:1px solid #313244;
              border-radius:8px;margin:16px 0}
 .tnode.centre{border-color:#6d28d9;background:#3b2d63}
@@ -251,21 +252,21 @@ a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
 /* Sticky, so you always know which group you are scrolling through. */
 .nav-group{position:sticky;top:0;z-index:1;background:#181825;
            display:flex;justify-content:space-between;align-items:center;
-           padding:7px 16px 5px;font-size:10px;font-weight:600;color:#6c7086;
+           padding:7px 16px 5px;font-size:10px;font-weight:600;color:#a6adc8;
            text-transform:uppercase;letter-spacing:.7px;
            border-bottom:1px solid #313244}
 .nav-group span{font-weight:500;letter-spacing:0;text-transform:none;font-size:11px}
-.nav-more{padding:10px 16px;font-size:11px;color:#6c7086;cursor:pointer;
+.nav-more{padding:10px 16px;font-size:11px;color:#a6adc8;cursor:pointer;
           border-top:1px solid #313244;margin-top:4px}
 .nav-more:hover{background:#313244;color:#cdd6f4}
 .nav-more b{color:#cba6f7;font-weight:600}
-.nav-more-hint{margin-top:2px;font-size:10px;color:#585b70;cursor:default}
+.nav-more-hint{margin-top:2px;font-size:10px;color:#8c91a8;cursor:default}
 .search-result{padding:10px 16px;cursor:pointer;border-radius:6px;margin:2px 0}
 .search-result:hover{background:#313244}
 .search-result-name{font-size:13px;color:#cdd6f4}
-.search-result-desc{font-size:11px;color:#6c7086;margin-top:2px;
+.search-result-desc{font-size:11px;color:#a6adc8;margin-top:2px;
                      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item-type{font-size:10px;color:#6c7086;text-transform:uppercase;letter-spacing:.5px;margin-left:6px}
+.item-type{font-size:10px;color:#a6adc8;text-transform:uppercase;letter-spacing:.5px;margin-left:6px}
 
 /* Focus: click a node and everything outside its neighbourhood fades. The
    rule is generated per focus (see applyFocus) because React Flow owns the
@@ -357,7 +358,7 @@ a.report-btn:hover{background:#5b21b6;text-decoration:none}
   <div id="nav-list"></div>
 </div>
 
-<div id="main">
+<main id="main">
   <div id="content-area">
     <div id="home-panel">
       <h1 id="home-title"></h1>
@@ -442,7 +443,7 @@ a.report-btn:hover{background:#5b21b6;text-decoration:none}
     </div>
     <div id="page-content" style="display:none"></div>
   </div>
-</div>
+</main>
 
 <div id="code-modal" hidden role="dialog" aria-modal="true" aria-label="Code">
   <div class="bar">

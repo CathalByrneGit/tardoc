@@ -19,8 +19,7 @@ tardoc::document_targets(pkg_name = "My pipeline")
 tardoc::view_tardoc()
 ```
 
-> [!WARNING]
-> **tardoc has to run your `_targets.R`**, in a separate R process, as every
+> **Warning: tardoc has to run your `_targets.R`**, in a separate R process, as every
 > `targets` command does (`tar_manifest()`, `tar_visnetwork()`). If that file
 > calls `tar_source()`, the top-level code of your `R/` files runs there too — a
 > database connection, a request, a file write, `setwd()` — each time you
