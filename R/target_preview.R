@@ -55,9 +55,12 @@
   if (is.atomic(x) && !is.null(x)) {
     n <- min(length(x), rows * 2L)
     return(list(kind = "vector", class = cl, type = typeof(x), length = length(x),
+                levels = if (is.factor(x)) nlevels(x) else NULL,
                 head = vapply(seq_len(n), function(i) cell(x[i]), character(1))))
   }
-  if (is.list(x)) {
+  # A list with a class of its own -- a model, a plot, a fitted workflow -- says
+  # more through str() than through its element names.
+  if (is.list(x) && identical(cl, "list")) {
     nm <- names(x)
     k  <- min(length(x), 10L)
     items <- lapply(seq_len(k), function(i) {
@@ -66,7 +69,30 @@
     })
     return(list(kind = "list", class = cl, length = length(x), items = items))
   }
-  list(kind = "other", class = cl)
+  list(kind = "other", class = cl, structure = .structure_lines(x, width = width * 2L))
+}
+
+#' The first lines of `str()` for an object
+#'
+#' `str()` describes an object without printing or drawing it, so it is safe on
+#' plots and widgets, where `print()` would render one. Depth, list length and
+#' time are capped; any failure gives no lines rather than an error.
+#'
+#' @param x Any R object.
+#' @param lines Integer. Lines to keep.
+#' @param width Integer. Characters kept per line.
+#' @return A character vector, possibly empty.
+#' @keywords internal
+.structure_lines <- function(x, lines = 14L, width = 80L) {
+  out <- tryCatch({
+    setTimeLimit(elapsed = 5, transient = TRUE)
+    on.exit(setTimeLimit(elapsed = Inf, transient = FALSE), add = TRUE)
+    utils::capture.output(utils::str(x, max.level = 2L, list.len = 8L,
+                                     vec.len = 3L, give.attr = FALSE,
+                                     give.head = TRUE, width = width))
+  }, error = function(e) character())
+  out <- enc2utf8(substr(out, 1L, width))
+  utils::head(out, lines)
 }
 
 #' Why a target cannot be previewed, or `NULL` when it can

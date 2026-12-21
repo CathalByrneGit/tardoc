@@ -133,3 +133,31 @@ test_that("a previewed value reaches the viewer", {
                 collapse = "\n")
   expect_match(html, "S-9", fixed = TRUE)
 })
+
+test_that("a classed object is described by str(), and a factor says how many levels", {
+  fit <- stats::lm(mpg ~ wt, data = datasets::mtcars)
+  s <- .summarise_value(fit)
+  expect_equal(s$kind, "other")
+  expect_equal(s$class, "lm")
+  expect_gt(length(s$structure), 3L)
+  expect_lte(length(s$structure), 14L)
+  expect_true(all(nchar(s$structure) <= 80L))
+
+  f <- .summarise_value(factor(c("a", "b", "a")))
+  expect_equal(f$kind, "vector")
+  expect_equal(f$levels, 2L)
+})
+
+test_that("describing an object does not print or draw it", {
+  printed <- FALSE
+  obj <- structure(list(a = 1), class = "noisy")
+  registerS3method("print", "noisy", function(x, ...) printed <<- TRUE)
+  .summarise_value(obj)
+  expect_false(printed)
+})
+
+test_that("an object that cannot be described gives no lines, not an error", {
+  bad <- structure(list(), class = "explodes")
+  registerS3method("str", "explodes", function(object, ...) stop("no"))
+  expect_equal(.structure_lines(bad), character())
+})

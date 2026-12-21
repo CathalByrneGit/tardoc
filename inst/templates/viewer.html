@@ -207,6 +207,9 @@ table.pv th,table.pv td{padding:4px 10px;text-align:left;white-space:nowrap;bord
 table.pv th{background:#f8f9fa;font-weight:600;position:static}
 table.pv th small,.pv-vec small{display:block;font-weight:400;color:#6c7086;font-size:10px}
 .pv-vec small{display:inline}
+.pv-str{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#fff;border:1px solid #dee2e6;
+  border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:pre;color:#343a40;margin:0}
+#rf-panel .pv-str{background:#1e1e2e;border-color:#313244;color:#cdd6f4;font-size:11px}
 #rf-panel .pv-line{color:#cdd6f4}
 #rf-panel .pv-note{color:#a6adc8}
 #rf-panel .pv-vec{color:#cdd6f4}
@@ -893,7 +896,8 @@ function previewHtml(name, compact) {
       '<p class="pv-note">first ' + p.head.length + (p.head.length === 1 ? ' row' : ' rows') +
       (p.more_cols ? ' &middot; ' + p.more_cols + ' more columns not shown' : '') + '</p>';
   } else if (p.kind === 'vector') {
-    line = cls + ' &middot; ' + rfEsc(p.type) + ' of length ' + p.length.toLocaleString();
+    line = cls + ' &middot; ' + rfEsc(p.type) + ' of length ' + p.length.toLocaleString() +
+           (p.levels ? ' &middot; ' + p.levels + ' levels' : '');
     body = '<p class="pv-vec">' + [].concat(p.head).map(rfEsc).join(', ') +
            (p.length > [].concat(p.head).length ? ', &hellip;' : '') + '</p>';
   } else if (p.kind === 'list') {
@@ -903,6 +907,8 @@ function previewHtml(name, compact) {
     }).join('<br>') + (p.length > p.items.length ? '<br>&hellip;' : '') + '</p>';
   } else {
     line = cls;
+    if (p.structure && p.structure.length)
+      body = '<pre class="pv-str">' + [].concat(p.structure).map(rfEsc).join('\n') + '</pre>';
   }
   return head + '<p class="pv-line">' + line + '</p>' + body;
 }
