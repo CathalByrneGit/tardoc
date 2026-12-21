@@ -40,7 +40,9 @@ on every push — open the
 self-contained HTML files that open as `file://` — no server, no R on the
 reader's side:
 
-- **The viewer.** An interactive React Flow graph of the pipeline, a sidebar that
+- **The viewer.** A health summary and an interactive React Flow graph of the
+  pipeline (with a functions rail and an opt-in `previews = TRUE` look at each
+  target's stored value), a sidebar that
   stays usable at several hundred targets, fuzzy search, and a page per target and
   per function carrying status, timings, sizes, errors, per-branch detail, the
   critical path, a diff against the previous build, and function source *with its

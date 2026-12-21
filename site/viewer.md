@@ -24,17 +24,29 @@ Everything below was generated from the runnable example pipeline in
 
 The home page opens with whatever you write in `tardoc/notes/index.md` —
 what the pipeline is for, who owns it, what a newcomer should read first —
-above the status counts. It is created as an empty stub on the first run and
-never overwritten, like every other note. While it is empty the home page is
-exactly as it was.
+below the graph. It is created as an empty stub on the first run and
+never overwritten, like every other note. While it is empty the home page shows
+just the health line and the graph.
 
 ## The pipeline graph
 
-The home page opens on the whole pipeline: drag to pan, scroll to zoom, a
-minimap, and a **show functions** toggle that adds the functions each target
-calls as triangles.
+The home page leads with health: one sentence ("5 targets are out of date",
+or "All 7 targets are up to date") and a chip per status. Clicking a chip
+filters both the graph and the sidebar to those targets. The graph comes next,
+above the fold: drag to pan, scroll to zoom, a minimap on desktop, and a
+legend underneath.
 
-Clicking a node opens an inspect panel rather than navigating away.
+The toolbar above it holds the selector filter, an **on nodes** menu that
+chooses what each node shows (status, runtime or size), a **functions** toggle
+and a **critical path** toggle. With functions on, they sit on a rail above the
+targets, each placed over the first target that uses it, joined by dotted
+edges and captioned "used by N".
+
+![The graph with functions switched on: triangles on a rail above the targets that use them](man/figures/viewer-functions.png)
+
+Clicking a node opens an inspect panel, docked beside the graph on wide
+screens so nothing is covered. The sidebar carries a status dot and a count
+for each section; pills appear only for errored and outdated targets.
 
 ![The inspect panel open on a target, showing its description, command, build details and neighbours](man/figures/viewer-inspect.png)
 
@@ -70,6 +82,24 @@ except the report".
 
 The [selector guide](selectors.html) has the full grammar, recipes, and how it
 differs from dbt.
+
+## What a target holds
+
+Off by default, `previews = TRUE` adds the stored value to the inspect panel
+and the target page: for a data frame, its class, dimensions, column types and
+first five rows; for a model, test, plot or time series, a short tailored
+summary (coefficients, test statistic and p-value, layers, frequency); and for
+anything else, the class and a compact `str()`.
+
+```r
+tardoc::document_targets(previews = TRUE, preview_max_mb = 10)
+```
+
+![A target page with a value preview: class, dimensions, column types and the first five rows](man/figures/viewer-preview.png)
+
+Previews only read the store (`targets::tar_read_raw()`; nothing is written) and skip unbuilt, errored, branched, file, URL and oversize targets
+with a note. The values are embedded in the HTML, so only turn this on if the
+docs can be shared as widely as the data.
 
 ## Freshness, not just errors
 
