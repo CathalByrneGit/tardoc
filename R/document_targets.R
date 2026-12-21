@@ -22,6 +22,14 @@
 #'   nothing at the top level of them executes; only their function definitions
 #'   are evaluated. `TRUE` sources them (their top-level code runs, in your own
 #'   session). See [build_site_config()].
+#' @param previews     `FALSE` (default): tardoc reads only the store's
+#'   metadata and never opens a stored object. `TRUE` adds a summary of each
+#'   built target's value to the viewer: its class, dimensions, column names and
+#'   types, and the first few rows with each cell cut short. Those values then
+#'   sit in the published site, so turn it on only for data you are happy to
+#'   share. File, branched and remote targets are skipped.
+#' @param preview_max_mb Largest stored object, in megabytes, that a preview
+#'   will open. Default 10.
 #' @param code_languages Opt in to functions in other languages, parsed with
 #'   tree-sitter: e.g. `c("python", "javascript")`. `NULL` (default) is R only.
 #'   Needs the `duckdb` package and installs the `sitting_duck` extension on
@@ -99,10 +107,12 @@ document_targets <- function(project_path  = ".",
                               group_by      = "auto",
                               code_dirs     = NULL,
                               code_languages = NULL,
-                              run_r_code = FALSE) {
+                              run_r_code = FALSE,
+                              previews = FALSE,
+                              preview_max_mb = 10) {
 
   cfg <- build_site_config(project_path, site_dir, repo_url, code_dirs,
-                           code_languages, run_r_code)
+                           code_languages, run_r_code, previews, preview_max_mb)
   setup_site_dirs(cfg)
 
   targets_data   <- load_targets_data(cfg, check_outdated = check_outdated)

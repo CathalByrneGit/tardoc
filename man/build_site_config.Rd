@@ -10,7 +10,9 @@ build_site_config(
   repo_url = NULL,
   code_dirs = NULL,
   code_languages = NULL,
-  run_r_code = FALSE
+  run_r_code = FALSE,
+  previews = FALSE,
+  preview_max_mb = 10
 )
 }
 \arguments{
@@ -47,6 +49,13 @@ happens. \code{TRUE} sources each file, so its top-level code runs (in your own
 session); needed only to document objects built by a call, such as a function
 factory or a decorator, and for roxygen's \verb{@eval} tags, which are skipped in
 the default mode.}
+
+\item{previews}{Whether the viewer may show a summary of what each built
+target holds. \code{FALSE} (the default): nothing is read from the store's
+objects. See \code{\link[=document_targets]{document_targets()}}.}
+
+\item{preview_max_mb}{Largest stored object, in megabytes, that a preview
+will open.}
 }
 \value{
 A named list used as \code{cfg} throughout the package. \code{r_scripts_dir}

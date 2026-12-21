@@ -22,7 +22,9 @@ document_targets(
   group_by = "auto",
   code_dirs = NULL,
   code_languages = NULL,
-  run_r_code = FALSE
+  run_r_code = FALSE,
+  previews = FALSE,
+  preview_max_mb = 10
 )
 }
 \arguments{
@@ -93,6 +95,16 @@ first use. See \code{\link[=build_site_config]{build_site_config()}}.}
 nothing at the top level of them executes; only their function definitions
 are evaluated. \code{TRUE} sources them (their top-level code runs, in your own
 session). See \code{\link[=build_site_config]{build_site_config()}}.}
+
+\item{previews}{\code{FALSE} (default): tardoc reads only the store's
+metadata and never opens a stored object. \code{TRUE} adds a summary of each
+built target's value to the viewer: its class, dimensions, column names and
+types, and the first few rows with each cell cut short. Those values then
+sit in the published site, so turn it on only for data you are happy to
+share. File, branched and remote targets are skipped.}
+
+\item{preview_max_mb}{Largest stored object, in megabytes, that a preview
+will open. Default 10.}
 }
 \value{
 The \code{cfg} list, invisibly.

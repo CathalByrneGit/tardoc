@@ -96,6 +96,14 @@ generate_viewer <- function(targets_data, function_names, cfg,
                esc(jsonlite::toJSON(.reports_payload(targets_data$reports),
                                     auto_unbox = TRUE)),
                html, fixed = TRUE)
+  # An empty list serialises as `[]`; the page looks targets up by name, so it
+  # needs an object.
+  previews <- target_previews(targets_data, cfg)
+  previews_json <- if (length(previews)) {
+    jsonlite::toJSON(previews, auto_unbox = TRUE, null = "null", na = "string",
+                     digits = NA, force = TRUE)
+  } else "{}"
+  html <- gsub("{{PREVIEWS_JSON}}", esc(previews_json), html, fixed = TRUE)
   html <- gsub("{{COVERAGE_JSON}}",
                esc(jsonlite::toJSON(
                  .doc_coverage(target_pages, function_pages), auto_unbox = TRUE)),

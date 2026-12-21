@@ -138,7 +138,13 @@ No, and a test checks it: it hashes every file in a project before and after
 `document_targets()` and fails if anything outside tardoc's own output changed.
 
 **What it reads.** `tar_manifest()`, `tar_network()`, `tar_outdated()`,
-`tar_meta()` and `tar_progress()` — the read-only ones. It never calls
+`tar_meta()` and `tar_progress()` — the read-only ones. It does not open any
+stored object, unless you ask: `previews = TRUE` reads each built target's value
+(with `tar_read_raw()`, read-only) to show its class, dimensions, column names
+and first rows in the viewer. It skips objects over `preview_max_mb` (10 MB by
+default), file, branched and remote targets, and cuts every cell short — but the
+rows it shows end up in the published site, so turn it on only for data you are
+happy to share. It never calls
 `tar_make()`, `tar_destroy()`, `tar_prune()`, `tar_delete()` or anything else that
 writes to the store, so the store, your code and your data are left exactly as
 they were. A project with no store does not get one.

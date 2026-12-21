@@ -48,6 +48,19 @@ test_that("documenting a built pipeline changes nothing outside tardoc's own fil
                          changed_files(after, snapshot_files(root)))))
 })
 
+test_that("previewing values reads the store but changes nothing in it", {
+  root <- local_pipeline()
+  suppressMessages(targets::tar_make(callr_function = NULL, reporter = "silent"))
+  before <- snapshot_files(root)
+  suppressMessages(document_targets(root, check_outdated = FALSE, previews = TRUE))
+  touched <- changed_files(before, snapshot_files(root))
+  expect_false(any(grepl("^_targets/|^R/|^_targets\\.R$", touched)))
+  # ...and the value really did reach the page.
+  html <- paste(readLines(file.path(root, "tardoc", "viewer.html"), warn = FALSE),
+                collapse = "\n")
+  expect_match(html, '"b":{"kind":"vector"', fixed = TRUE)
+})
+
 test_that("documenting a pipeline that has never been run does not create a store", {
   root <- local_pipeline()
   expect_false(dir.exists(file.path(root, "_targets")))

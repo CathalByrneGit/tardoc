@@ -11,8 +11,10 @@ entry summarises what the package does today and what is known to be rough.
 * Target pages open with a status header (up to date, outdated, errored, not
   built; last built, runtime, size, branches, the first line of an error).
   Function pages show the function's source with its comments, and how many
-  targets use it. Functions are drawn as triangles on the graph, and a legend
-  sits under every graph.
+  targets use it. Functions are drawn as triangles on a rail above the
+  pipeline, each just left of the first target that calls it, with a dotted line
+  to its users and "used by N" beneath; showing them does not move the targets.
+  A legend sits under every graph.
 * The graph filters with dbt-style selectors (`clean+`, `+report`, `2+model`,
   `ingest_*`), focuses on a node's neighbourhood, groups large pipelines by file,
   highlights the critical path, and shows what changed since the last build.
@@ -49,6 +51,12 @@ entry summarises what the package does today and what is known to be rough.
   Roxygen `@eval`, `@evalRd` and `@evalNamespace` tags are skipped unless
   `run_r_code = TRUE`, and objects built by a call (a factory, a decorator) are
   not documented by default.
+* `previews = TRUE` adds a summary of what each built target holds to the viewer
+  and the target's page: class, dimensions, column names and types, and the first
+  five rows with each cell cut short. It is the one feature that opens stored
+  objects (read-only), so it is off by default, skips anything over
+  `preview_max_mb` (10 MB) and file, branched and remote targets, and the rows it
+  shows are published with the site.
 * `llm = TRUE` writes missing descriptions and function explanations; they are
   cached, so a plain rerun keeps them.
 

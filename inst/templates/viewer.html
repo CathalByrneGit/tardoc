@@ -179,7 +179,9 @@ a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
 .tnode.centre{border-color:#6d28d9;background:#3b2d63}
 .tnode.function{background:transparent;border:none;padding:2px 6px;text-align:center}
 .tnode.function .tri{display:block;margin:0 auto 3px}
-.tnode.function .tri polygon{fill:#2a2c42;stroke:#7aa2f7;stroke-width:1.4;stroke-linejoin:round}
+.tnode.function .tri polygon{fill:#2a2c42;stroke:#7aa2f7;stroke-width:1.6;stroke-linejoin:round}
+.tnode.function .nm{font-weight:600}
+.tnode.function:hover .tri polygon{fill:#34385a}
 .tnode.function{opacity:.92}
 .tnode.function:hover .tri polygon,.react-flow__node.selected .tnode.function .tri polygon{stroke:#a78bfa}
 #rf-graph.cp-on .react-flow__node.cp .tnode.function .tri polygon{stroke:#cba6f7}
@@ -195,6 +197,24 @@ a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
   box-shadow:-8px 0 24px rgba(0,0,0,.35)}
 #rf-panel[hidden]{display:none}
 @media (min-width:761px){#rf-stage.panel-open #rf-graph{margin-right:min(360px,88%)}}
+/* Value preview (previews = TRUE). */
+.pv-line{font-size:13px;color:#495057;margin:2px 0 8px}
+.pv-note{font-size:12px;color:#6c7086;margin:6px 0 0}
+.pv-vec{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#343a40;word-break:break-word}
+.pv-scroll{overflow-x:auto;border:1px solid #dee2e6;border-radius:6px;background:#fff}
+table.pv{border-collapse:collapse;font-size:12px;width:100%}
+table.pv th,table.pv td{padding:4px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid #f1f3f5}
+table.pv th{background:#f8f9fa;font-weight:600;position:static}
+table.pv th small,.pv-vec small{display:block;font-weight:400;color:#6c7086;font-size:10px}
+.pv-vec small{display:inline}
+#rf-panel .pv-line{color:#cdd6f4}
+#rf-panel .pv-note{color:#a6adc8}
+#rf-panel .pv-vec{color:#cdd6f4}
+#rf-panel .pv-scroll{background:#1e1e2e;border-color:#313244}
+#rf-panel table.pv th{background:#181825;color:#cdd6f4}
+#rf-panel table.pv th,#rf-panel table.pv td{border:none;border-bottom:1px solid #313244}
+#rf-panel table.pv td{color:#cdd6f4}
+#rf-panel table.pv th small,#rf-panel .pv-vec small{color:#a6adc8}
 #graph-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px}
 #graph-toolbar #graph-filter{flex:1 1 260px;width:auto;min-width:0}
 #graph-toolbar .fn-toggle{margin-left:0;font-size:13px;color:#495057;white-space:nowrap}
@@ -487,6 +507,8 @@ const HISTORY  = {{HISTORY_JSON}};
 const OVERVIEW = {{OVERVIEW_JSON}};
 const COVERAGE = {{COVERAGE_JSON}};
 const REPORTS  = {{REPORTS_JSON}};
+// Present only when documenting was asked to preview values (previews = TRUE).
+const PREVIEWS = {{PREVIEWS_JSON}};
 
 const PAGE_MAP = {};
 PAGES.forEach(p => { PAGE_MAP[p.type + ':' + p.name] = p; });
@@ -849,6 +871,42 @@ function selectNodes(query, fnShown) {
   return { ids: keep, unmatched: unmatched, total: candidates.length };
 }
 
+// What a target holds, when previews were switched on. Compact in the panel,
+// the same table under the status header on the target's own page.
+function previewHtml(name, compact) {
+  const p = PREVIEWS[name];
+  if (!p) return '';
+  const head = compact ? '<h4>Value</h4>' : '<h2>Value</h2>';
+  if (p.note) return head + '<p class="pv-note">' + rfEsc(p.note) + '</p>';
+  const cls = rfEsc([].concat(p.class || []).join(' / '));
+  let line, body = '';
+  if (p.kind === 'table') {
+    line = cls + ' &middot; ' + p.rows.toLocaleString() + ' rows &times; ' +
+           p.cols.toLocaleString() + ' columns';
+    body = '<div class="pv-scroll"><table class="pv"><thead><tr>' +
+      p.columns.map(function (c) {
+        return '<th>' + rfEsc(c.name) + '<small>' + rfEsc(c.type) + '</small></th>';
+      }).join('') + '</tr></thead><tbody>' +
+      p.head.map(function (r) {
+        return '<tr>' + [].concat(r).map(function (v) { return '<td>' + rfEsc(v) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="pv-note">first ' + p.head.length + (p.head.length === 1 ? ' row' : ' rows') +
+      (p.more_cols ? ' &middot; ' + p.more_cols + ' more columns not shown' : '') + '</p>';
+  } else if (p.kind === 'vector') {
+    line = cls + ' &middot; ' + rfEsc(p.type) + ' of length ' + p.length.toLocaleString();
+    body = '<p class="pv-vec">' + [].concat(p.head).map(rfEsc).join(', ') +
+           (p.length > [].concat(p.head).length ? ', &hellip;' : '') + '</p>';
+  } else if (p.kind === 'list') {
+    line = cls + ' &middot; length ' + p.length.toLocaleString();
+    body = '<p class="pv-vec">' + p.items.map(function (i) {
+      return rfEsc(i.name) + ' <small>' + rfEsc(i.type) + '</small>';
+    }).join('<br>') + (p.length > p.items.length ? '<br>&hellip;' : '') + '</p>';
+  } else {
+    line = cls;
+  }
+  return head + '<p class="pv-line">' + line + '</p>' + body;
+}
+
 function rfOpen(id) {
   const n = RF_BY_ID[id];
   if (!n) return;
@@ -891,6 +949,7 @@ function rfOpen(id) {
     (kv.length ? '<h4>Details</h4><div class="kv">' + kv.map(function (p) {
         return '<span>' + rfEsc(p[0]) + '</span><span>' + rfEsc(p[1]) + '</span>';
       }).join('') + '</div>' : '') +
+    previewHtml(n.id, true) +
     '<h4>Depends on</h4>' + rfChips(n.upstream) +
     '<h4>Feeds into</h4>' + rfChips(n.downstream) +
     '<button class="open">Open full page &rarr;</button>';
@@ -988,7 +1047,7 @@ let rfRoot = null;
 // The marker that tells a function from a target. An SVG rather than a CSS
 // clip-path, which would clip the border away with everything else.
 function fnTriangle() {
-  return rce('svg', { className: 'tri', width: 26, height: 22, viewBox: '0 0 26 22',
+  return rce('svg', { className: 'tri', width: 34, height: 29, viewBox: '0 0 26 22',
                       'aria-label': 'function' },
     rce('polygon', { points: '13,2 24,20 2,20' }));
 }
@@ -1002,7 +1061,12 @@ let graphFilter = null, filterVersion = 0;
 // figure (not built, or a function) falls back to its status.
 let nodeMetric = 'status';
 function nodeCaption(n) {
-  if (n.kind === 'function') return 'function';
+  // A function's second line says how widely it is used, which is what a reader
+  // wants to know before changing it.
+  if (n.kind === 'function') {
+    const k = (n.downstream || []).length;
+    return k ? 'used by ' + k : 'function';
+  }
   const v = nodeMetric === 'runtime' ? fmtSecs(n.seconds)
           : nodeMetric === 'size'    ? fmtBytes(n.bytes) : '';
   return v || n.status_label || n.status;
@@ -1029,17 +1093,27 @@ function renderOverview(showFunctions) {
       className: n.on_critical_path ? 'cp' : '',
       data: { label: rce.apply(null,
         ['div', { className: 'tnode ' + n.status + ' ' + (n.kind || 'stem') }].concat(kids)) },
-      sourcePosition: RFC.Position.Right,
+      // Functions hang on a rail above the pipeline, so their line leaves from
+      // the bottom of the triangle.
+      sourcePosition: n.kind === 'function' ? RFC.Position.Bottom : RFC.Position.Right,
       targetPosition: RFC.Position.Left,
       style: { background: 'transparent', border: 'none', padding: 0, width: 'auto' }
     };
   });
+  const isFn = {};
+  GRAPH.nodes.forEach(function (n) { if (n.kind === 'function') isFn[n.id] = true; });
   const rfEdges = (GRAPH.edges || [])
     .filter(function (d) { return ids[d.source] && ids[d.target]; })
     .map(function (d) {
+      // Data flows along solid lines; "this target calls this function" is a
+      // quieter dotted blue one, so the pipeline's own shape stays readable.
+      const call = isFn[d.source];
+      const col = call ? '#7aa2f7' : '#a6adc8';
       return { id: d.id, source: d.source, target: d.target,
-               style: { stroke: '#a6adc8', strokeWidth: 1.5 },
-               markerEnd: { type: RFC.MarkerType.ArrowClosed, color: '#a6adc8' } };
+               className: call ? 'fn-edge' : '',
+               style: call ? { stroke: col, strokeWidth: 1.1, strokeDasharray: '2 5', opacity: .85 }
+                           : { stroke: col, strokeWidth: 1.5 },
+               markerEnd: { type: RFC.MarkerType.ArrowClosed, color: col } };
     });
 
   paintFlow(rfNodes, rfEdges, function (_ev, node) { rfOpen(node.id); },
@@ -1664,7 +1738,8 @@ function loadPage(type, name) {
     let anchor = h1;
     if (anchor.nextElementSibling && anchor.nextElementSibling.tagName === 'BLOCKQUOTE')
       anchor = anchor.nextElementSibling;
-    anchor.insertAdjacentHTML('afterend', statHeadHtml(node));
+    anchor.insertAdjacentHTML('afterend', statHeadHtml(node) +
+      (type === 'targets' ? previewHtml(name, false) : ''));
     if (type === 'targets') trimDetails(contentEl);
   }
   contentEl.querySelectorAll('.local-graph').forEach(function (g) {
