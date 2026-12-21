@@ -62,14 +62,14 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
 
 <div id="hdr">
   <a id="back" href="viewer.html" title="Back to the documentation viewer">&larr; Viewer</a>
-  <h1>&#128202; {{PKG_NAME}}</h1>
+  <h1>{{PKG_NAME}}</h1>
   <span class="chip">DuckDB WASM</span>
   <span class="chip">Snapshot</span>
   <span class="chip" id="ext-chip" style="display:none" title="Community DuckDB extensions running in your browser"></span>
   <span id="badge">Loading&hellip;</span>
 </div>
 <div id="snapshot-note">
-  &#128247; This is a static snapshot generated at build time.
+  This is a static snapshot generated at build time.
   For live querying and chat run <code>tardoc::view_tardoc_db()</code>.
 </div>
 <div id="body">
@@ -79,17 +79,17 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
     <button class="sba p" onclick="runFts()">BM25 Search</button>
 
     <div class="sbs">Quick queries</div>
-    <button class="qb" onclick="runQ(Q.status)"><span class="ic">&#128202;</span>Status summary</button>
-    <button class="qb" onclick="runQ(Q.errored)"><span class="ic">&#10060;</span>Errored targets</button>
-    <button class="qb" onclick="runQ(Q.connected)"><span class="ic">&#128279;</span>Most connected</button>
-    <button class="qb" onclick="runQ(Q.nodesc)"><span class="ic">&#128196;</span>Missing descriptions</button>
-    <button class="qb" onclick="runQ(Q.fnusage)"><span class="ic">&#128736;</span>Function usage</button>
-    <button class="qb" onclick="runQ(Q.all_t)"><span class="ic">&#127919;</span>All targets</button>
-    <button class="qb" onclick="runQ(Q.all_f)"><span class="ic">&#128296;</span>All functions</button>
+    <button class="qb" onclick="runQ(Q.status)">Status summary</button>
+    <button class="qb" onclick="runQ(Q.errored)">Errored targets</button>
+    <button class="qb" onclick="runQ(Q.connected)">Most connected</button>
+    <button class="qb" onclick="runQ(Q.nodesc)">Missing descriptions</button>
+    <button class="qb" onclick="runQ(Q.fnusage)">Function usage</button>
+    <button class="qb" onclick="runQ(Q.all_t)">All targets</button>
+    <button class="qb" onclick="runQ(Q.all_f)">All functions</button>
     <div id="code-qs" style="display:none">
       <div class="sbs">Code files</div>
-      <button class="qb" onclick="runQ(Q.code_fn)"><span class="ic">&#129302;</span>Functions in code</button>
-      <button class="qb" onclick="runQ(Q.code_calls)"><span class="ic">&#128260;</span>What each calls</button>
+      <button class="qb" onclick="runQ(Q.code_fn)">Functions in code</button>
+      <button class="qb" onclick="runQ(Q.code_calls)">What each calls</button>
     </div>
 
     <div class="sbs">Lineage</div>

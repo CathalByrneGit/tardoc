@@ -1,0 +1,12 @@
+/* Overrides for litedown's default theme. Named without a leading underscore on
+   purpose: the Pages build deletes _* files after rendering, and this one is
+   linked from every page. */
+
+/* The default link blue (#4682b4) is 4.1:1 on white; the minimum for text is 4.5:1. */
+a { color: #2b6097; }
+
+/* The table of contents marks the section in view in bright green (2.1:1), and
+   the code theme's comments and function names fall just under 4.5:1. */
+.active { color: #1b6e1b !important; }
+pre .comment, code .comment { color: #59626b !important; }
+pre .function, code .function { color: #a33f00 !important; }

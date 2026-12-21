@@ -99,7 +99,7 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
 <body>
 <div id="hdr">
   <a id="back" href="viewer.html" title="Back to the documentation viewer">&larr; Viewer</a>
-  <h1>&#128202; {{PKG_NAME}}</h1>
+  <h1>{{PKG_NAME}}</h1>
   <span class="chip" id="mode-chip">Quack</span>
   <span id="badge">Connecting&hellip;</span>
 </div>
@@ -113,13 +113,13 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:11px;font-fa
       <button class="sba o" onclick="runSemantic()">&#128269; Semantic</button>
     </div>
     <div class="ss">Quick queries</div>
-    <button class="qb" onclick="runQ(Q.status)">&#128202; Status summary</button>
-    <button class="qb" onclick="runQ(Q.errored)">&#10060; Errored targets</button>
-    <button class="qb" onclick="runQ(Q.connected)">&#128279; Most connected</button>
-    <button class="qb" onclick="runQ(Q.nodesc)">&#128196; Missing descriptions</button>
-    <button class="qb" onclick="runQ(Q.fnusage)">&#128736; Function usage</button>
-    <button class="qb" onclick="runQ(Q.all_t)">&#127919; All targets</button>
-    <button class="qb" onclick="runQ(Q.all_f)">&#128296; All functions</button>
+    <button class="qb" onclick="runQ(Q.status)">Status summary</button>
+    <button class="qb" onclick="runQ(Q.errored)">Errored targets</button>
+    <button class="qb" onclick="runQ(Q.connected)">Most connected</button>
+    <button class="qb" onclick="runQ(Q.nodesc)">Missing descriptions</button>
+    <button class="qb" onclick="runQ(Q.fnusage)">Function usage</button>
+    <button class="qb" onclick="runQ(Q.all_t)">All targets</button>
+    <button class="qb" onclick="runQ(Q.all_f)">All functions</button>
     <div class="ss">Lineage</div>
     <input id="lin-i" class="sbi" type="text" placeholder="Target name&hellip;">
     <button class="sba p"  onclick="runUp()">&#8593; Upstream</button>

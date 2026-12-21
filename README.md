@@ -19,15 +19,12 @@ tardoc::document_targets(pkg_name = "My pipeline")
 tardoc::view_tardoc()
 ```
 
-> **Warning: tardoc has to run your `_targets.R`**, in a separate R process, as every
-> `targets` command does (`tar_manifest()`, `tar_visnetwork()`). If that file
-> calls `tar_source()`, the top-level code of your `R/` files runs there too — a
-> database connection, a request, a file write, `setwd()` — each time you
-> document. tardoc itself only *reads* your `R/` files: it never runs their
-> top-level code or your function bodies (`run_r_code = TRUE` opts in to sourcing
-> them), never runs your targets, and never changes your store or your files. Keep
-> top-level code free of side effects.
-> [Details](https://cathalbyrnegit.github.io/tardoc/get-started.html#sec:does-it-change-my-pipeline).
+> **Warning: tardoc has to run your `_targets.R`**, in a separate R process, like
+> every `targets` command. If that file calls `tar_source()`, the top-level code
+> in your `R/` files runs there too (a connection, a request, a file write), so
+> keep it free of side effects. tardoc itself only *reads* your `R/` files and
+> never runs your targets or changes your store.
+> [What it runs, and what it doesn't](https://cathalbyrnegit.github.io/tardoc/get-started.html#sec:does-it-change-my-pipeline).
 
 ![The tardoc viewer showing an interactive targets pipeline dependency graph](man/figures/viewer-overview.png)
 
