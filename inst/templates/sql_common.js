@@ -21,6 +21,8 @@ const insertSql = t => { if (aceEd) { aceEd.insert(t); aceEd.focus(); } else { c
 const sqlStr = v => "'" + String(v).split("'").join("''") + "'";
 const escH = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const STATUS_CLASS = {uptodate:'ok', errored:'err', outdated:'warn'};
+// The database keeps tardoc's raw status words; show the ones the viewer uses.
+const STATUS_LABEL = {uptodate:'Up-to-date', errored:'Errored', outdated:'Outdated', unbuilt:'Not built'};
 function tbl(cols,rows,max=500) {
   let h='<div style="overflow:auto;max-height:100%"><table><thead><tr>'+cols.map(c=>`<th>${escH(c)}</th>`).join('')+'</tr></thead><tbody>';
   rows.slice(0,max).forEach(r=>{
@@ -31,7 +33,7 @@ function tbl(cols,rows,max=500) {
       const v = isList ? `[${raw.length} values]` : (raw==null?'':String(raw));
       if(isList){ const head=Array.from(raw).slice(0,6).map(x=>typeof x==='number'?x.toFixed(3):x).join(', ');
         return `<td class="list" title="${escH(head)}, ...">${escH(v)}</td>`; }
-      if(c==='status' && v){ return `<td><span class="badge ${STATUS_CLASS[v]||'na'}">${escH(v)}</span></td>`; }
+      if(c==='status' && v){ return `<td><span class="badge ${STATUS_CLASS[v]||'na'}" title="${escH(v)}">${escH(STATUS_LABEL[v]||v)}</span></td>`; }
       const num = v!=='' && /^-?\d+(\.\d+)?$/.test(v);
       return `<td${num?' class="num"':''} title="${escH(v)}">${escH(v)}</td>`;
     }).join('')+'</tr>';

@@ -37,14 +37,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
                     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #search-box{width:100%;padding:8px 10px;background:#313244;border:none;
             border-radius:6px;color:#cdd6f4;font-size:13px;margin-top:10px;outline:none}
-#search-box::placeholder{color:#6c7086}
-#nav-home{padding:8px 16px;cursor:pointer;font-size:12px;color:#6c7086;
+#search-box::placeholder{color:#a6adc8}
+#nav-home{padding:8px 16px;cursor:pointer;font-size:12px;color:#a6adc8;
           border-bottom:1px solid #313244;display:flex;align-items:center;gap:6px}
 #nav-home:hover,#nav-analytics:hover{color:#cba6f7;background:#313244}
-#nav-analytics{padding:8px 16px;font-size:12px;color:#6c7086;border-bottom:1px solid #313244;
+#nav-analytics{padding:8px 16px;font-size:12px;color:#a6adc8;border-bottom:1px solid #313244;
   display:flex;align-items:center;gap:6px;text-decoration:none}
 #nav-tabs{display:flex;border-bottom:1px solid #313244}
-.nav-tab{flex:1;padding:8px;background:none;border:none;color:#6c7086;
+.nav-tab{flex:1;padding:8px;background:none;border:none;color:#a6adc8;
          font-size:12px;cursor:pointer;font-weight:500}
 .nav-tab.active{color:#cba6f7;border-bottom:2px solid #cba6f7}
 #nav-list{overflow-y:auto;flex:1;padding:8px 0}
@@ -58,17 +58,37 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 .badge-err{background:rgba(243,139,168,.2);color:#f38ba8}
 .badge-warn{background:rgba(249,226,175,.18);color:#f9e2af}
 /* Not built is the neutral state, and often every row's state: recede. */
-.badge-na{background:transparent;color:#585b70;border:1px solid #3b3d52;
+.badge-na{background:transparent;color:#8c91a8;border:1px solid #3b3d52;
           font-weight:500;padding:1px 7px}
+.nav-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#a6e3a1;margin-right:9px;vertical-align:1px}
+.nav-tab .n{margin-left:5px;font-weight:400;opacity:.8}
+.nav-dot.na{background:transparent;border:1.5px solid #8c91a8;width:8px;height:8px;margin-right:9px;vertical-align:0}
 #main{flex:1;overflow:hidden;display:flex;flex-direction:column}
 #content-area{flex:1;overflow-y:auto;padding:32px 40px}
-#home-panel{max-width:900px;margin:0 auto}
-#home-panel h1{font-size:28px;margin-bottom:8px}
+#home-panel{max-width:1080px;margin:0 auto}
+#home-panel h1{font-size:28px;margin-bottom:4px}
 #home-panel p{color:#6c7086;font-size:15px;margin-bottom:24px}
-.stat-grid{display:grid;gap:12px;margin:24px 0;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.stat-card{background:#fff;border:1px solid #e9ecef;border-radius:8px;padding:16px;text-align:center}
-.stat-number{font-size:32px;font-weight:700;color:#6d28d9}
-.stat-label{font-size:13px;color:#6c7086;margin-top:4px}
+#home-panel p.gen{font-size:13px;margin-bottom:14px}
+/* Health: the first thing a build tool is asked is whether anything is wrong. */
+#health{margin:0 0 16px}
+#health-line{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:650;color:#1e1e2e}
+#health-dot{width:12px;height:12px;border-radius:50%;background:#9ca0b0;flex:none}
+#health.ok #health-dot{background:#40a02b}
+#health.warn #health-dot{background:#df8e1d}
+#health.bad #health-dot{background:#d20f39}
+#health-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.hchip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:16px;
+  border:1px solid #dee2e6;background:#fff;color:#343a40;font-size:13px;font-weight:600;cursor:pointer}
+.hchip b{font-size:15px}
+.hchip:hover{border-color:#a78bfa}
+.hchip[aria-pressed="true"]{background:#6d28d9;border-color:#6d28d9;color:#fff}
+.hchip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.hchip.uptodate i{background:#40a02b}.hchip.outdated i{background:#df8e1d}
+.hchip.errored i{background:#d20f39}.hchip.unbuilt i{background:#9ca0b0}
+.hchip[aria-pressed="true"] i{box-shadow:0 0 0 2px #fff}
+#health-facts{margin:8px 0 0;font-size:13px;color:#6c7086}
+#health-facts button{background:none;border:none;padding:0;font:inherit;color:inherit;cursor:default}
+#health-facts button.has-gaps{color:#b45309;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 #page-content{max-width:900px;margin:0 auto;width:100%}
 /* Status header: what a build tool is asked first. */
 .stat-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin:14px 0 6px;
@@ -153,12 +173,15 @@ td{padding:8px 12px;border:1px solid #dee2e6}
 blockquote{border-left:4px solid #cba6f7;padding:8px 16px;
            background:#f5f3ff;margin:16px 0;color:#4c1d95;border-radius:0 6px 6px 0}
 a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
+#home-panel p a,#home-panel li a,.md-body p a{text-decoration:underline;text-underline-offset:2px}
 .local-graph{height:340px;background:#1e1e2e;border:1px solid #313244;
              border-radius:8px;margin:16px 0}
 .tnode.centre{border-color:#6d28d9;background:#3b2d63}
 .tnode.function{background:transparent;border:none;padding:2px 6px;text-align:center}
 .tnode.function .tri{display:block;margin:0 auto 3px}
-.tnode.function .tri polygon{fill:#2a2c42;stroke:#7aa2f7;stroke-width:1.4;stroke-linejoin:round}
+.tnode.function .tri polygon{fill:#2a2c42;stroke:#7aa2f7;stroke-width:1.6;stroke-linejoin:round}
+.tnode.function .nm{font-weight:600}
+.tnode.function:hover .tri polygon{fill:#34385a}
 .tnode.function{opacity:.92}
 .tnode.function:hover .tri polygon,.react-flow__node.selected .tnode.function .tri polygon{stroke:#a78bfa}
 #rf-graph.cp-on .react-flow__node.cp .tnode.function .tri polygon{stroke:#cba6f7}
@@ -166,13 +189,46 @@ a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
 .graph-hint{color:#6c7086;font-size:12px;margin:-6px 0 10px}
 .fn-toggle{margin-left:14px;cursor:pointer;user-select:none}
 .fn-toggle input{vertical-align:-1px;margin-right:4px;cursor:pointer}
-#rf-stage{position:relative;display:flex;height:min(62vh,560px);background:#1e1e2e;
+#rf-stage{position:relative;display:flex;height:clamp(380px,calc(100vh - 330px),680px);background:#1e1e2e;
   border-radius:8px;overflow:hidden;border:1px solid #313244}
 #rf-graph{flex:1;min-width:0}
 #rf-panel{position:absolute;top:0;right:0;bottom:0;width:min(360px,88%);background:#181825;
   border-left:1px solid #313244;padding:16px 18px 22px;overflow-y:auto;z-index:6;
   box-shadow:-8px 0 24px rgba(0,0,0,.35)}
 #rf-panel[hidden]{display:none}
+@media (min-width:761px){#rf-stage.panel-open #rf-graph{margin-right:min(360px,88%)}}
+/* Value preview (previews = TRUE). */
+.pv-line{font-size:13px;color:#495057;margin:2px 0 8px}
+.pv-note{font-size:12px;color:#6c7086;margin:6px 0 0}
+.pv-vec{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#343a40;word-break:break-word}
+.pv-scroll{overflow-x:auto;border:1px solid #dee2e6;border-radius:6px;background:#fff}
+table.pv{border-collapse:collapse;font-size:12px;width:100%}
+table.pv th,table.pv td{padding:4px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid #f1f3f5}
+table.pv th{background:#f8f9fa;font-weight:600;position:static}
+table.pv th small,.pv-vec small{display:block;font-weight:400;color:#6c7086;font-size:10px}
+.pv-vec small{display:inline}
+.pv-facts{display:grid;grid-template-columns:max-content 1fr;gap:3px 14px;margin:2px 0 8px;font-size:13px}
+.pv-facts dt{color:#6c7086}.pv-facts dd{color:#212529;margin:0;word-break:break-word;font-variant-numeric:tabular-nums}
+#rf-panel .pv-facts{font-size:12px}#rf-panel .pv-facts dt{color:#a6adc8}#rf-panel .pv-facts dd{color:#cdd6f4}
+.pv-str{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#fff;border:1px solid #dee2e6;
+  border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:pre;color:#343a40;margin:0}
+#rf-panel .pv-str{background:#1e1e2e;border-color:#313244;color:#cdd6f4;font-size:11px}
+#rf-panel .pv-line{color:#cdd6f4}
+#rf-panel .pv-note{color:#a6adc8}
+#rf-panel .pv-vec{color:#cdd6f4}
+#rf-panel .pv-scroll{background:#1e1e2e;border-color:#313244}
+#rf-panel table.pv th{background:#181825;color:#cdd6f4}
+#rf-panel table.pv th,#rf-panel table.pv td{border:none;border-bottom:1px solid #313244}
+#rf-panel table.pv td{color:#cdd6f4}
+#rf-panel table.pv th small,#rf-panel .pv-vec small{color:#a6adc8}
+#graph-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px}
+#graph-toolbar #graph-filter{flex:1 1 260px;width:auto;min-width:0}
+#graph-toolbar .fn-toggle{margin-left:0;font-size:13px;color:#495057;white-space:nowrap}
+#graph-toolbar select{font-size:13px;padding:5px 6px;border:1px solid #dee2e6;border-radius:6px;background:#fff}
+#graph-toolbar .tb-sep{width:1px;height:20px;background:#dee2e6}
+#graph-legend{margin:8px 0 22px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#graph-hint{font-size:12px;color:#6c7086;margin:0}
 #rf-panel .close{position:absolute;top:10px;right:12px;background:none;border:none;
   color:#6c7086;font-size:20px;cursor:pointer;line-height:1}
 #rf-panel .close:hover{color:#cdd6f4}
@@ -251,21 +307,21 @@ a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
 /* Sticky, so you always know which group you are scrolling through. */
 .nav-group{position:sticky;top:0;z-index:1;background:#181825;
            display:flex;justify-content:space-between;align-items:center;
-           padding:7px 16px 5px;font-size:10px;font-weight:600;color:#6c7086;
+           padding:7px 16px 5px;font-size:10px;font-weight:600;color:#a6adc8;
            text-transform:uppercase;letter-spacing:.7px;
            border-bottom:1px solid #313244}
 .nav-group span{font-weight:500;letter-spacing:0;text-transform:none;font-size:11px}
-.nav-more{padding:10px 16px;font-size:11px;color:#6c7086;cursor:pointer;
+.nav-more{padding:10px 16px;font-size:11px;color:#a6adc8;cursor:pointer;
           border-top:1px solid #313244;margin-top:4px}
 .nav-more:hover{background:#313244;color:#cdd6f4}
 .nav-more b{color:#cba6f7;font-weight:600}
-.nav-more-hint{margin-top:2px;font-size:10px;color:#585b70;cursor:default}
+.nav-more-hint{margin-top:2px;font-size:10px;color:#8c91a8;cursor:default}
 .search-result{padding:10px 16px;cursor:pointer;border-radius:6px;margin:2px 0}
 .search-result:hover{background:#313244}
 .search-result-name{font-size:13px;color:#cdd6f4}
-.search-result-desc{font-size:11px;color:#6c7086;margin-top:2px;
+.search-result-desc{font-size:11px;color:#a6adc8;margin-top:2px;
                      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item-type{font-size:10px;color:#6c7086;text-transform:uppercase;letter-spacing:.5px;margin-left:6px}
+.item-type{font-size:10px;color:#a6adc8;text-transform:uppercase;letter-spacing:.5px;margin-left:6px}
 
 /* Focus: click a node and everything outside its neighbourhood fades. The
    rule is generated per focus (see applyFocus) because React Flow owns the
@@ -281,11 +337,8 @@ a{color:#6d28d9;text-decoration:none}a:hover{text-decoration:underline}
 
 #graph-filter{width:min(560px,100%);font-size:13px;padding:6px 10px;border:1px solid #dee2e6;
   border-radius:6px;background:#fff;color:#212529;font-family:ui-monospace,Menlo,monospace}
-#filter-status{margin-left:10px}
+#filter-status{margin-left:auto;font-size:13px;color:#6c7086}
 #filter-status.warn{color:#b45309}
-#stat-doc-card.has-gaps{cursor:pointer}
-#stat-doc-card.has-gaps:hover{border-color:#a78bfa}
-#stat-doc-card.has-gaps .stat-number{color:#b45309}
 #coverage{margin:0 0 24px;background:#fff;border:1px solid #e9ecef;border-radius:8px;padding:12px 18px}
 #coverage summary{cursor:pointer;font-size:14px;color:#495057}
 #coverage h3{font-size:13px;margin:14px 0 6px;color:#495057}
@@ -309,6 +362,12 @@ a.report-btn:hover{background:#5b21b6;text-decoration:none}
    Menu button. Opening it is deliberate (the button, or focusing search);
    choosing a page closes it again. */
 #menu-btn{display:none}
+#home-overview.clampable:not(.open){max-height:132px;overflow:hidden;position:relative;margin-bottom:0}
+#home-overview.clampable:not(.open)::after{content:'';position:absolute;left:0;right:0;bottom:0;
+  height:56px;background:linear-gradient(rgba(245,243,255,0),#f5f3ff)}
+.ov-more{display:block;margin:6px 0 20px;background:none;border:none;color:#6d28d9;
+  font-size:14px;font-weight:600;padding:4px 0;cursor:pointer}
+#home-overview.clampable.open{margin-bottom:0}
 @media (max-width:760px){
   body{flex-direction:column}
   #sidebar{width:100%;min-width:0;flex-shrink:0;max-height:100vh;overflow-y:auto}
@@ -326,6 +385,7 @@ a.report-btn:hover{background:#5b21b6;text-decoration:none}
   #page-content table{display:block;overflow-x:auto}
   #code-modal{padding:12px}
   #rf-stage{height:min(52vh,420px)}
+  .react-flow__minimap{display:none}
   /* One compact header row: title and menu, then search. */
   #sidebar-header{padding:8px 12px;gap:6px}
   #search-box{padding:7px 10px;font-size:14px}
@@ -348,61 +408,46 @@ a.report-btn:hover{background:#5b21b6;text-decoration:none}
     <button id="menu-btn" type="button" aria-expanded="false" onclick="toggleNav()">&#9776; Menu</button>
     <input id="search-box" type="search" placeholder="Search targets and functions...">
   </div>
-  <div id="nav-home" onclick="goHome()">&#8962; Home</div>
-  <a id="nav-analytics" href="wasm_analytics.html" title="Query the pipeline with SQL, in the browser">&#128202; SQL analytics</a>
+  <div id="nav-home" onclick="goHome()">Home</div>
+  <a id="nav-analytics" href="wasm_analytics.html" title="Query the pipeline with SQL, in the browser">SQL analytics</a>
   <div id="nav-tabs">
-    <button class="nav-tab active" onclick="showTab('targets')">Targets</button>
-    <button class="nav-tab"        onclick="showTab('functions')">Functions</button>
+    <button class="nav-tab active" data-tab="targets" onclick="showTab('targets')">Targets</button>
+    <button class="nav-tab"        data-tab="functions" onclick="showTab('functions')">Functions</button>
   </div>
   <div id="nav-list"></div>
 </div>
 
-<div id="main">
+<main id="main">
   <div id="content-area">
     <div id="home-panel">
       <h1 id="home-title"></h1>
-      <p>Generated by <a href="https://github.com/CathalByrneGit/tardoc" target="_blank">tardoc</a></p>
-      <div id="home-overview" class="notes-section overview" style="display:none"></div>
-      <div class="stat-grid">
-        <div class="stat-card">
-          <div class="stat-number" id="stat-targets">-</div>
-          <div class="stat-label">Targets</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-number" id="stat-functions">-</div>
-          <div class="stat-label">Functions</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-number" id="stat-status">-</div>
-          <div class="stat-label">Up-to-date</div>
-        </div>
-        <div class="stat-card" id="stat-doc-card" title="Targets with a description">
-          <div class="stat-number" id="stat-doc">-</div>
-          <div class="stat-label">Described</div>
-        </div>
-        <div class="stat-card" id="stat-outdated-card" style="display:none">
-          <div class="stat-number" id="stat-outdated">-</div>
-          <div class="stat-label">Outdated</div>
-        </div>
-      </div>
-      <details id="coverage" style="display:none">
-        <summary id="coverage-summary"></summary>
-        <div id="coverage-body"></div>
-      </details>
-      <h2>Pipeline overview</h2>
-      <p class="graph-hint">Click a node for details &middot; drag to pan &middot; scroll to zoom
-        <label class="fn-toggle"><input type="checkbox" id="show-functions"> show functions</label>
-        <label class="fn-toggle" id="cp-toggle-wrap" style="display:none"><input type="checkbox" id="show-critical"> critical path</label>
-        <label class="fn-toggle" id="grp-toggle-wrap" style="display:none"><input type="checkbox" id="show-groups"> group</label>
-        <span id="grp-crumb" style="display:none"></span>
-      </p>
-      <p class="graph-hint" id="filter-bar">
+      <p class="gen">Generated by <a href="https://github.com/CathalByrneGit/tardoc" target="_blank">tardoc</a></p>
+      <section id="health" aria-label="Pipeline health">
+        <div id="health-line"><i id="health-dot"></i><span id="health-text"></span></div>
+        <div id="health-chips" role="group" aria-label="Filter the graph and the list by status"></div>
+        <p id="health-facts"><span id="stat-targets">-</span> targets &middot;
+          <span id="stat-functions">-</span> functions &middot;
+          <button type="button" id="stat-doc-card" title="Targets with a description"><span id="stat-doc">-</span> described</button></p>
+      </section>
+      <h2 class="sr-only">Pipeline overview</h2>
+      <div id="graph-toolbar" role="toolbar" aria-label="Graph controls">
         <input id="graph-filter" type="search" autocomplete="off" spellcheck="false"
                aria-label="Filter the graph"
                title="clean+ downstream &middot; +clean upstream &middot; 2+clean limits depth &middot; ingest_* wildcard &middot; a,b intersect &middot; -name excludes"
-               placeholder="Filter: clean+   +report   2+model   ingest_*   -raw_path">
+               placeholder="Filter: clean+  +report  ingest_*">
+        <label class="fn-toggle">on nodes
+          <select id="node-metric" aria-label="What each node shows">
+            <option value="status">status</option>
+            <option value="runtime">runtime</option>
+            <option value="size">size</option>
+          </select></label>
+        <span class="tb-sep"></span>
+        <label class="fn-toggle"><input type="checkbox" id="show-functions"> functions</label>
+        <label class="fn-toggle" id="cp-toggle-wrap" style="display:none"><input type="checkbox" id="show-critical"> critical path</label>
+        <label class="fn-toggle" id="grp-toggle-wrap" style="display:none"><input type="checkbox" id="show-groups"> group</label>
         <span id="filter-status"></span>
-      </p>
+        <span id="grp-crumb" style="display:none"></span>
+      </div>
       <p class="graph-hint" id="focus-bar" style="display:none">
         <b id="focus-name"></b>
         <span id="focus-counts"></span>
@@ -419,12 +464,17 @@ a.report-btn:hover{background:#5b21b6;text-decoration:none}
           </select></label>
         <button id="focus-clear" type="button">clear focus</button>
       </p>
-      <div id="graph-legend"></div>
-      <div id="rf-stage">
+      <div id="rf-stage" title="Click a node for details · drag to pan · scroll to zoom">
         <div id="rf-graph"></div>
         <aside id="rf-panel" hidden aria-label="Target details"></aside>
       </div>
+      <div id="graph-legend"></div>
 
+      <div id="home-overview" class="notes-section overview" style="display:none"></div>
+      <details id="coverage" style="display:none">
+        <summary id="coverage-summary"></summary>
+        <div id="coverage-body"></div>
+      </details>
       <section id="since-last" style="display:none">
         <h2>Since the last build</h2>
         <p class="graph-hint" id="since-when"></p>
@@ -442,7 +492,7 @@ a.report-btn:hover{background:#5b21b6;text-decoration:none}
     </div>
     <div id="page-content" style="display:none"></div>
   </div>
-</div>
+</main>
 
 <div id="code-modal" hidden role="dialog" aria-modal="true" aria-label="Code">
   <div class="bar">
@@ -463,6 +513,8 @@ const HISTORY  = {{HISTORY_JSON}};
 const OVERVIEW = {{OVERVIEW_JSON}};
 const COVERAGE = {{COVERAGE_JSON}};
 const REPORTS  = {{REPORTS_JSON}};
+// Present only when documenting was asked to preview values (previews = TRUE).
+const PREVIEWS = {{PREVIEWS_JSON}};
 
 const PAGE_MAP = {};
 PAGES.forEach(p => { PAGE_MAP[p.type + ':' + p.name] = p; });
@@ -474,15 +526,40 @@ const targets   = INDEX.targets   || [];
 const functions = INDEX.functions || [];
 document.getElementById('stat-targets').textContent   = targets.length;
 document.getElementById('stat-functions').textContent = functions.length;
-document.getElementById('stat-status').textContent    =
-  targets.filter(t => t.status === 'uptodate').length;
-// Only shown when there is something to report -- a fully current pipeline
-// does not need a zero staring at it.
-const nOutdated = targets.filter(t => t.status === 'outdated').length;
-if (nOutdated > 0) {
-  document.getElementById('stat-outdated').textContent = nOutdated;
-  document.getElementById('stat-outdated-card').style.display = '';
-}
+
+// ---- health ----------------------------------------------------------------
+// One sentence for "is anything wrong?", and a chip per state that is present.
+// A chip narrows the graph and the sidebar to that state; pressing it again
+// clears it. Zero counts are not shown: a fully current pipeline does not need
+// a row of zeros.
+const STATUS_ORDER = [['errored', 'errored'], ['outdated', 'outdated'],
+                      ['unbuilt', 'not built'], ['uptodate', 'up to date']];
+const statusCount = {};
+targets.forEach(t => { statusCount[t.status] = (statusCount[t.status] || 0) + 1; });
+let statusFilter = null;
+(function () {
+  const n = targets.length, box = document.getElementById('health');
+  const c = k => statusCount[k] || 0;
+  let text, cls;
+  if (!n)                         { text = 'No targets yet'; cls = ''; }
+  else if (c('errored'))          { cls = 'bad';
+    text = c('errored') + (c('errored') === 1 ? ' target' : ' targets') + ' errored'; }
+  else if (c('outdated'))         { cls = 'warn';
+    text = c('outdated') + (c('outdated') === 1 ? ' target is' : ' targets are') + ' out of date'; }
+  else if (c('unbuilt') === n)    { cls = '';
+    text = 'Not built yet'; }
+  else if (c('unbuilt'))          { cls = 'warn';
+    text = c('unbuilt') + ' of ' + n + ' targets not built'; }
+  else                            { cls = 'ok';
+    text = (n === 1 ? 'The target is' : 'All ' + n + ' targets are') + ' up to date'; }
+  box.className = cls;
+  document.getElementById('health-text').textContent = text;
+  document.getElementById('health-chips').innerHTML = n ? STATUS_ORDER
+    .filter(p => c(p[0]))
+    .map(p => '<button type="button" class="hchip ' + p[0] + '" data-status="' + p[0] +
+              '" aria-pressed="false"><i></i><b>' + c(p[0]) + '</b> ' + p[1] + '</button>')
+    .join('') : '';
+})();
 
 // ---- where the time goes -------------------------------------------------
 // seconds and bytes have always been in tar_meta(); nothing used them beyond
@@ -613,8 +690,11 @@ function rfChips(list) {
 }
 
 function rfClose() {
+  const was = !document.getElementById('rf-panel').hidden;
   document.getElementById('rf-panel').hidden = true;
+  document.getElementById('rf-stage').classList.remove('panel-open');
   clearFocus();
+  if (was) refit();
 }
 
 // ---- focus -----------------------------------------------------------------
@@ -797,6 +877,56 @@ function selectNodes(query, fnShown) {
   return { ids: keep, unmatched: unmatched, total: candidates.length };
 }
 
+// What a target holds, when previews were switched on. Compact in the panel,
+// the same table under the status header on the target's own page.
+function pvTable(columns, rows) {
+  return '<div class="pv-scroll"><table class="pv"><thead><tr>' +
+    [].concat(columns).map(function (c) {
+      return '<th>' + rfEsc(c.name) + (c.type ? '<small>' + rfEsc(c.type) + '</small>' : '') + '</th>';
+    }).join('') + '</tr></thead><tbody>' +
+    [].concat(rows).map(function (r) {
+      return '<tr>' + [].concat(r).map(function (v) { return '<td>' + rfEsc(v) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+}
+function pvFacts(facts) {
+  if (!facts || !facts.length) return '';
+  return '<dl class="pv-facts">' + [].concat(facts).map(function (f) {
+    return '<dt>' + rfEsc(f.label) + '</dt><dd>' + rfEsc(f.value) + '</dd>';
+  }).join('') + '</dl>';
+}
+function previewHtml(name, compact) {
+  const p = PREVIEWS[name];
+  if (!p) return '';
+  const head = compact ? '<h4>Value</h4>' : '<h2>Value</h2>';
+  if (p.note) return head + '<p class="pv-note">' + rfEsc(p.note) + '</p>';
+  const cls = rfEsc([].concat(p.class || []).join(' / '));
+  let line, body = '';
+  if (p.kind === 'table') {
+    line = cls + ' &middot; ' + p.rows.toLocaleString() + ' rows &times; ' +
+           p.cols.toLocaleString() + ' columns';
+    body = pvTable(p.columns, p.head) +
+      '<p class="pv-note">first ' + p.head.length + (p.head.length === 1 ? ' row' : ' rows') +
+      (p.more_cols ? ' &middot; ' + p.more_cols + ' more columns not shown' : '') + '</p>';
+  } else if (p.kind === 'vector') {
+    line = cls + ' &middot; ' + rfEsc(p.type) + ' of length ' + p.length.toLocaleString() +
+           (p.levels ? ' &middot; ' + p.levels + ' levels' : '');
+    body = pvFacts(p.facts) + '<p class="pv-vec">' + [].concat(p.head).map(rfEsc).join(', ') +
+           (p.length > [].concat(p.head).length ? ', &hellip;' : '') + '</p>';
+  } else if (p.kind === 'list') {
+    line = cls + ' &middot; length ' + p.length.toLocaleString();
+    body = '<p class="pv-vec">' + p.items.map(function (i) {
+      return rfEsc(i.name) + ' <small>' + rfEsc(i.type) + '</small>';
+    }).join('<br>') + (p.length > p.items.length ? '<br>&hellip;' : '') + '</p>';
+  } else {
+    line = cls;
+    body = pvFacts(p.facts) +
+      (p.coefficients ? '<p class="pv-note">coefficients</p>' + pvTable(p.coefficients.columns, p.coefficients.head) : '');
+    if (p.structure && p.structure.length)
+      body = '<pre class="pv-str">' + [].concat(p.structure).map(rfEsc).join('\n') + '</pre>';
+  }
+  return head + '<p class="pv-line">' + line + '</p>' + body;
+}
+
 function rfOpen(id) {
   const n = RF_BY_ID[id];
   if (!n) return;
@@ -839,11 +969,15 @@ function rfOpen(id) {
     (kv.length ? '<h4>Details</h4><div class="kv">' + kv.map(function (p) {
         return '<span>' + rfEsc(p[0]) + '</span><span>' + rfEsc(p[1]) + '</span>';
       }).join('') + '</div>' : '') +
+    previewHtml(n.id, true) +
     '<h4>Depends on</h4>' + rfChips(n.upstream) +
     '<h4>Feeds into</h4>' + rfChips(n.downstream) +
     '<button class="open">Open full page &rarr;</button>';
 
+  const wasOpen = !rfPanel.hidden;
   rfPanel.hidden = false;
+  document.getElementById('rf-stage').classList.add('panel-open');
+  if (!wasOpen) refit();
   applyFocus(id);
   rfPanel.querySelector('.close').onclick = rfClose;
   rfPanel.querySelectorAll('[data-goto]').forEach(function (b) {
@@ -933,7 +1067,7 @@ let rfRoot = null;
 // The marker that tells a function from a target. An SVG rather than a CSS
 // clip-path, which would clip the border away with everything else.
 function fnTriangle() {
-  return rce('svg', { className: 'tri', width: 26, height: 22, viewBox: '0 0 26 22',
+  return rce('svg', { className: 'tri', width: 34, height: 29, viewBox: '0 0 26 22',
                       'aria-label': 'function' },
     rce('polygon', { points: '13,2 24,20 2,20' }));
 }
@@ -942,6 +1076,21 @@ function fnTriangle() {
 // node count and the targets are what a reader is usually after.
 let graphFilter = null, filterVersion = 0;
 
+// What the second line of a node says. Status is the default; runtime and size
+// turn the same graph into a "where does the time go" view. A target with no
+// figure (not built, or a function) falls back to its status.
+let nodeMetric = 'status';
+function nodeCaption(n) {
+  // A function's second line says how widely it is used, which is what a reader
+  // wants to know before changing it.
+  if (n.kind === 'function') {
+    const k = (n.downstream || []).length;
+    return k ? 'used by ' + k : 'function';
+  }
+  const v = nodeMetric === 'runtime' ? fmtSecs(n.seconds)
+          : nodeMetric === 'size'    ? fmtBytes(n.bytes) : '';
+  return v || n.status_label || n.status;
+}
 function renderOverview(showFunctions) {
   const visible = GRAPH.nodes.filter(function (n) {
     return (showFunctions || n.kind !== 'function') &&
@@ -951,8 +1100,7 @@ function renderOverview(showFunctions) {
 
   const rfNodes = visible.map(function (n) {
     const kids = [rce('div', { className: 'nm' }, n.label),
-                  rce('div', { className: 'st' },
-                      n.kind === 'function' ? 'function' : (n.status_label || n.status))];
+                  rce('div', { className: 'st' }, nodeCaption(n))];
     // Functions are drawn as triangles so they read apart from targets at a glance.
     if (n.kind === 'function') kids.unshift(fnTriangle());
     if (n.branched) {
@@ -965,17 +1113,27 @@ function renderOverview(showFunctions) {
       className: n.on_critical_path ? 'cp' : '',
       data: { label: rce.apply(null,
         ['div', { className: 'tnode ' + n.status + ' ' + (n.kind || 'stem') }].concat(kids)) },
-      sourcePosition: RFC.Position.Right,
+      // Functions hang on a rail above the pipeline, so their line leaves from
+      // the bottom of the triangle.
+      sourcePosition: n.kind === 'function' ? RFC.Position.Bottom : RFC.Position.Right,
       targetPosition: RFC.Position.Left,
       style: { background: 'transparent', border: 'none', padding: 0, width: 'auto' }
     };
   });
+  const isFn = {};
+  GRAPH.nodes.forEach(function (n) { if (n.kind === 'function') isFn[n.id] = true; });
   const rfEdges = (GRAPH.edges || [])
     .filter(function (d) { return ids[d.source] && ids[d.target]; })
     .map(function (d) {
+      // Data flows along solid lines; "this target calls this function" is a
+      // quieter dotted blue one, so the pipeline's own shape stays readable.
+      const call = isFn[d.source];
+      const col = call ? '#7aa2f7' : '#a6adc8';
       return { id: d.id, source: d.source, target: d.target,
-               style: { stroke: '#a6adc8', strokeWidth: 1.5 },
-               markerEnd: { type: RFC.MarkerType.ArrowClosed, color: '#a6adc8' } };
+               className: call ? 'fn-edge' : '',
+               style: call ? { stroke: col, strokeWidth: 1.1, strokeDasharray: '2 5', opacity: .85 }
+                           : { stroke: col, strokeWidth: 1.5 },
+               markerEnd: { type: RFC.MarkerType.ArrowClosed, color: col } };
     });
 
   paintFlow(rfNodes, rfEdges, function (_ev, node) { rfOpen(node.id); },
@@ -987,6 +1145,12 @@ function renderOverview(showFunctions) {
 // `key` matters: React Flow only honours fitView on mount, so without a key
 // change switching views keeps the previous pan and zoom and the new graph
 // lands off screen.
+let rfInst = null;
+function refit() {
+  // The panel docks beside the graph on a wide screen, which narrows it: bring
+  // everything back into view once the new width has settled.
+  setTimeout(function () { if (rfInst) rfInst.fitView({ padding: 0.15, maxZoom: 1.1, duration: 250 }); }, 60);
+}
 function paintFlow(rfNodes, rfEdges, onNodeClick, viewKey) {
   const RFlow = RFC.ReactFlow || RFC.default;
   if (!rfRoot) rfRoot = ReactDOM.createRoot(document.getElementById('rf-graph'));
@@ -994,9 +1158,10 @@ function paintFlow(rfNodes, rfEdges, onNodeClick, viewKey) {
     rce(RFlow, {
       key: viewKey || 'flat',
       nodes: rfNodes, edges: rfEdges,
-      fitView: true, fitViewOptions: { padding: 0.15 }, minZoom: 0.1,
+      fitView: true, fitViewOptions: { padding: 0.15, maxZoom: 1.1 }, minZoom: 0.1,
       nodesDraggable: true,
       onNodeClick: onNodeClick,
+      onInit: function (inst) { rfInst = inst; },
       onPaneClick: rfClose
     },
       rce(RFC.Background, { color: '#313244', gap: 16 }),
@@ -1152,11 +1317,14 @@ function crumb(label, n) {
   }
 })();
 
+document.querySelector('.nav-tab[data-tab="targets"]').insertAdjacentHTML('beforeend', '<span class="n">' + targets.length + '</span>');
+document.querySelector('.nav-tab[data-tab="functions"]').insertAdjacentHTML('beforeend', '<span class="n">' + functions.length + '</span>');
+
 if (GRAPH.nodes && GRAPH.nodes.length) {
   document.getElementById('graph-legend').innerHTML = legendHtml(true);
-  renderOverview(false);
   const fnBox = document.getElementById('show-functions');
   const anyFn = GRAPH.nodes.some(function (n) { return n.kind === 'function'; });
+  renderOverview(fnBox.checked);
   if (!anyFn) {
     fnBox.closest('.fn-toggle').style.display = 'none';
   } else {
@@ -1165,6 +1333,16 @@ if (GRAPH.nodes && GRAPH.nodes.length) {
       else { rfClose(); renderOverview(fnBox.checked); }
     });
   }
+
+  // What each node says on its second line. Only offered when there are figures.
+  const metricSel = document.getElementById('node-metric');
+  if (!GRAPH.nodes.some(n => n.seconds != null && n.seconds > 0)) metricSel.querySelector('[value=runtime]').remove();
+  if (!GRAPH.nodes.some(n => n.bytes != null && n.bytes > 0)) metricSel.querySelector('[value=size]').remove();
+  if (metricSel.options.length < 2) metricSel.closest('.fn-toggle').style.display = 'none';
+  metricSel.addEventListener('change', function () {
+    nodeMetric = metricSel.value;
+    renderOverview(fnBox.checked);
+  });
 
   // Highlighting is a class on the container: toggling it does not re-render
   // the graph, so pan and zoom survive.
@@ -1198,8 +1376,34 @@ if (GRAPH.nodes && GRAPH.nodes.length) {
     rfClose();      // clears any focus: the graph was redrawn without it
     renderOverview(fnBox.checked);
   }
+  // The health chips: one state at a time, on both the graph and the sidebar.
+  const chipBox = document.getElementById('health-chips');
+  function setStatusChips() {
+    chipBox.querySelectorAll('.hchip').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.status === statusFilter));
+    });
+  }
+  chipBox.addEventListener('click', function (ev) {
+    const b = ev.target.closest('.hchip');
+    if (!b) return;
+    statusFilter = statusFilter === b.dataset.status ? null : b.dataset.status;
+    filterBox.value = ''; filterStatus.className = '';
+    if (statusFilter) {
+      graphFilter = new Set(GRAPH.nodes.filter(function (n) {
+        return n.kind !== 'function' && n.status === statusFilter;
+      }).map(function (n) { return n.id; }));
+      filterStatus.textContent = 'showing ' + graphFilter.size + ' ' +
+        b.textContent.replace(/^\d+\s*/, '');
+    } else { graphFilter = null; filterStatus.textContent = ''; }
+    setStatusChips();
+    filterVersion++;
+    rfClose();
+    renderOverview(fnBox.checked);
+    showTab('targets');
+  });
   let filterTimer = null;
   filterBox.addEventListener('input', function () {
+    if (statusFilter) { statusFilter = null; setStatusChips(); renderNav(); }
     clearTimeout(filterTimer);
     filterTimer = setTimeout(applyFilter, 250);
   });
@@ -1280,7 +1484,7 @@ function navGroups(tab) {
     });
     return Object.keys(byFile).sort().map(k => ({ label: k, items: byFile[k], always: false }));
   }
-  const of = st => targets.filter(t => t.status === st);
+  const of = st => targets.filter(t => t.status === st && (!statusFilter || statusFilter === st));
   return [
     { label: 'Errored',    items: of('errored'),  always: true  },
     { label: 'Outdated',   items: of('outdated'), always: true  },
@@ -1295,12 +1499,17 @@ function navItemHtml(item, tab) {
     return '<div class="nav-item" data-key="' + rfEsc(key) + '">' +
            rfEsc(item.name) + '</div>';
   }
-  const cls = item.status === 'uptodate' ? 'badge-ok'   :
-              item.status === 'errored'  ? 'badge-err'  :
-              item.status === 'outdated' ? 'badge-warn' : 'badge-na';
-  return '<div class="nav-item" data-key="' + rfEsc(key) + '">' +
-         rfEsc(item.name) + '<span class="badge ' + cls + '">' +
-         rfEsc(item.status_label || item.status || '?') + '</span></div>';
+  // A pill on every row says the same thing the group header already says, so
+  // only the states that need a look get one. The rest are a dot.
+  const label = rfEsc(item.status_label || item.status || '?');
+  if (item.status === 'errored' || item.status === 'outdated') {
+    const cls = item.status === 'errored' ? 'badge-err' : 'badge-warn';
+    return '<div class="nav-item" data-key="' + rfEsc(key) + '">' +
+           rfEsc(item.name) + '<span class="badge ' + cls + '">' + label + '</span></div>';
+  }
+  return '<div class="nav-item" data-key="' + rfEsc(key) + '" title="' + label + '">' +
+         '<span class="nav-dot' + (item.status === 'uptodate' ? '' : ' na') + '"></span>' +
+         rfEsc(item.name) + '</div>';
 }
 
 function renderNavList(tab) {
@@ -1549,7 +1758,8 @@ function loadPage(type, name) {
     let anchor = h1;
     if (anchor.nextElementSibling && anchor.nextElementSibling.tagName === 'BLOCKQUOTE')
       anchor = anchor.nextElementSibling;
-    anchor.insertAdjacentHTML('afterend', statHeadHtml(node));
+    anchor.insertAdjacentHTML('afterend', statHeadHtml(node) +
+      (type === 'targets' ? previewHtml(name, false) : ''));
     if (type === 'targets') trimDetails(contentEl);
   }
   contentEl.querySelectorAll('.local-graph').forEach(function (g) {

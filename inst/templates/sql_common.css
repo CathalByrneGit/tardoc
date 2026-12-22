@@ -9,7 +9,7 @@
 #ed-tables code{background:#313244;color:#a6adc8;border-radius:4px;padding:1px 6px;margin-right:4px;
                 cursor:pointer;font-size:11px}
 #ed-tables code:hover{color:#cba6f7}
-.ed-keys{margin-left:auto;white-space:nowrap}
+.ed-keys{margin-left:auto;white-space:nowrap;color:#a6adc8}
 .ed-keys kbd{background:#313244;color:#a6adc8;border-radius:3px;padding:0 4px;font-size:10px;
              font-family:inherit;border:1px solid #45475a}
 #sql-ed{display:block;width:100%;height:96px;padding:10px 12px;border:none;resize:vertical;outline:none;
@@ -30,7 +30,7 @@ tr:hover td{background:#f8f9fa}
 .ok{background:#d1fae5;color:#065f46}.err{background:#fee2e2;color:#991b1b}
 .warn{background:#fef3c7;color:#92400e}
 /* Not built is the neutral state: quieter than the ones that need a look. */
-.na{background:transparent;color:#8c8fa1;border:1px solid #dee2e6;font-weight:500}
+.na{background:transparent;color:#5f6475;border:1px solid #dee2e6;font-weight:500}
 th{position:sticky;top:0;z-index:1}
 tbody tr:nth-child(even) td{background:#fafbfc}
 td.num{text-align:right;font-variant-numeric:tabular-nums}

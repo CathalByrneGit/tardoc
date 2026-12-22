@@ -19,16 +19,12 @@ tardoc::document_targets(pkg_name = "My pipeline")
 tardoc::view_tardoc()
 ```
 
-> [!WARNING]
-> **tardoc has to run your `_targets.R`**, in a separate R process, as every
-> `targets` command does (`tar_manifest()`, `tar_visnetwork()`). If that file
-> calls `tar_source()`, the top-level code of your `R/` files runs there too — a
-> database connection, a request, a file write, `setwd()` — each time you
-> document. tardoc itself only *reads* your `R/` files: it never runs their
-> top-level code or your function bodies (`run_r_code = TRUE` opts in to sourcing
-> them), never runs your targets, and never changes your store or your files. Keep
-> top-level code free of side effects.
-> [Details](https://cathalbyrnegit.github.io/tardoc/get-started.html#sec:does-it-change-my-pipeline).
+> **Warning: tardoc has to run your `_targets.R`**, in a separate R process, like
+> every `targets` command. If that file calls `tar_source()`, the top-level code
+> in your `R/` files runs there too (a connection, a request, a file write), so
+> keep it free of side effects. tardoc itself only *reads* your `R/` files and
+> never runs your targets or changes your store.
+> [What it runs, and what it doesn't](https://cathalbyrnegit.github.io/tardoc/get-started.html#sec:does-it-change-my-pipeline).
 
 ![The tardoc viewer showing an interactive targets pipeline dependency graph](man/figures/viewer-overview.png)
 
@@ -44,7 +40,9 @@ on every push — open the
 self-contained HTML files that open as `file://` — no server, no R on the
 reader's side:
 
-- **The viewer.** An interactive React Flow graph of the pipeline, a sidebar that
+- **The viewer.** A health summary and an interactive React Flow graph of the
+  pipeline (with a functions rail and an opt-in `previews = TRUE` look at each
+  target's stored value), a sidebar that
   stays usable at several hundred targets, fuzzy search, and a page per target and
   per function carrying status, timings, sizes, errors, per-branch detail, the
   critical path, a diff against the previous build, and function source *with its

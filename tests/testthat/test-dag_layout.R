@@ -291,3 +291,44 @@ test_that("layout is deterministic and keeps unconnected nodes in order", {
   expect_identical(p1, p2)
   expect_equal(p1$y, c(0, 90, 180))
 })
+
+test_that("functions hang on a rail above the targets and do not move them", {
+  td   <- mock_targets_data()
+  with <- build_dag_graph(td)
+  none <- build_dag_graph(td, include_functions = FALSE)
+  pos  <- function(g) {
+    do.call(rbind, lapply(g$nodes, function(n)
+      data.frame(id = n$id, kind = n$kind, x = n$x, y = n$y)))
+  }
+  a <- pos(with); b <- pos(none)
+  tgt <- a[a$kind != "function", ]
+  tgt <- tgt[order(tgt$id), ]; b <- b[order(b$id), ]
+  # Toggling functions must not rearrange the targets.
+  expect_equal(tgt$x, b$x)
+  expect_equal(tgt$y, b$y)
+  # Every function sits above all targets, left of the first target that uses it.
+  fns <- a[a$kind == "function", ]
+  expect_true(all(fns$y < min(tgt$y)))
+  expect_lt(fns$x[fns$id == "clean_raw"], tgt$x[tgt$id == "clean_data"])
+})
+
+test_that("functions that share a column are stacked, not overlaid", {
+  verts <- data.frame(name = c("t1", "t2", "f1", "f2", "f3"),
+                      type = c("stem", "stem", "function", "function", "function"))
+  edges <- data.frame(from = c("t1", "f1", "f2", "f3"),
+                      to   = c("t2", "t2", "t2", "t2"))
+  p <- .layout_with_function_rail(verts$name, edges, verts)
+  f <- p[p$name %in% c("f1", "f2", "f3"), ]
+  expect_equal(nrow(unique(f[, c("x", "y")])), 3L)
+  expect_true(all(f$layer == -1L))
+})
+
+test_that("a function used only by another function is placed beside it", {
+  verts <- data.frame(name = c("t1", "t2", "outer", "inner"),
+                      type = c("stem", "stem", "function", "function"))
+  edges <- data.frame(from = c("t1", "outer", "inner"),
+                      to   = c("t2", "t2", "outer"))
+  p <- .layout_with_function_rail(verts$name, edges, verts)
+  x <- stats::setNames(p$x, p$name)
+  expect_lt(x[["inner"]], x[["outer"]])
+})

@@ -35,12 +35,19 @@
 #'   javascript, typescript, tsx, java, c, cpp, csharp, go, rust, php, kotlin,
 #'   swift, dart, zig, lua.
 #'
+#' @param previews   Whether the viewer may show a summary of what each built
+#'   target holds. `FALSE` (the default): nothing is read from the store's
+#'   objects. See [document_targets()].
+#' @param preview_max_mb Largest stored object, in megabytes, that a preview
+#'   will open.
+#'
 #' @return A named list used as `cfg` throughout the package. `r_scripts_dir`
 #'   holds the resolved code locations -- a character vector, one or many.
 #' @export
 build_site_config <- function(project_path = ".", site_dir = "tardoc",
                                repo_url = NULL, code_dirs = NULL,
-                               code_languages = NULL, run_r_code = FALSE) {
+                               code_languages = NULL, run_r_code = FALSE,
+                               previews = FALSE, preview_max_mb = 10) {
   # winslash = "/" so every derived path uses one separator on all platforms:
   # these paths end up inside SQL string literals, JSON and HTML, and
   # file.path() would otherwise mix "\\" and "/" on Windows.
@@ -60,6 +67,8 @@ build_site_config <- function(project_path = ".", site_dir = "tardoc",
     r_scripts_dir   = .resolve_code_dirs(project_path, code_dirs),
     code_languages  = .check_code_languages(code_languages),
     run_r_code      = isTRUE(run_r_code),
+    previews        = isTRUE(previews),
+    preview_max_mb  = as.numeric(preview_max_mb)[1],
     repo_url        = if (!is.null(repo_url)) sub("/?$", "/", repo_url) else NULL
   )
 }

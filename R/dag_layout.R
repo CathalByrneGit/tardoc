@@ -162,7 +162,7 @@ build_dag_graph <- function(targets_data, include_functions = TRUE,
   )
   edges <- edges[edges$from %in% keep_names & edges$to %in% keep_names, , drop = FALSE]
 
-  pos <- dag_layout(keep_names, edges)
+  pos <- .layout_with_function_rail(keep_names, edges, verts)
 
   nodes <- lapply(seq_len(nrow(pos)), function(i) {
     .dag_node(pos[i, ], targets_data, verts, edges)
@@ -183,6 +183,66 @@ build_dag_graph <- function(targets_data, include_functions = TRUE,
   out <- list(nodes = nodes, edges = edge_list)
   if (length(groups)) out$groups <- .collapse_graph(nodes, edges, groups)
   out
+}
+
+#' Lay targets out on their own, and hang functions above them
+#'
+#' A function has no upstream, so a layered layout puts every one of them in the
+#' first column: a tall stack of triangles beside the pipeline's source targets,
+#' far from the targets that use them, and every target's position depended on
+#' whether the functions were being shown. Targets are laid out alone, so the
+#' graph does not move when functions are toggled, and each function sits just
+#' left of the first target that calls it, on a rail above the pipeline. Rows
+#' are opened only as needed to keep neighbours apart.
+#'
+#' @param nodes Character vector of every node name.
+#' @param edges Data frame with `from` and `to`.
+#' @param verts The network's vertices, with a `type` column.
+#' @param x_spacing,y_spacing As in [dag_layout()].
+#' @return A data frame with `name`, `layer`, `x` and `y`. Functions have layer
+#'   `-1`.
+#' @keywords internal
+.layout_with_function_rail <- function(nodes, edges, verts,
+                                       x_spacing = 220, y_spacing = 90) {
+  is_fn <- nodes %in% as.character(verts$name[verts$type == "function"])
+  if (!any(is_fn) || all(is_fn)) return(dag_layout(nodes, edges))
+
+  tgt <- nodes[!is_fn]
+  fns <- nodes[is_fn]
+  pos <- dag_layout(tgt, edges[edges$from %in% tgt & edges$to %in% tgt, , drop = FALSE],
+                    x_spacing = x_spacing, y_spacing = y_spacing)
+
+  # A function's column: half a step left of the first thing that uses it. A
+  # function used only by other functions waits until one of them has a column.
+  x <- stats::setNames(rep(NA_real_, length(fns)), fns)
+  tx <- stats::setNames(pos$x, pos$name)
+  for (i in seq_along(fns)) {
+    for (f in fns[is.na(x)]) {
+      users <- edges$to[edges$from == f]
+      known <- c(tx[users[users %in% names(tx)]], x[users[users %in% fns]])
+      known <- known[!is.na(known)]
+      if (length(known)) x[[f]] <- min(known) - x_spacing / 2
+    }
+    if (!anyNA(x)) break
+  }
+  x[is.na(x)] <- 0   # called by nothing the graph shows
+
+  # Rows: the first whose last occupant is far enough left.
+  ord  <- fns[order(x, fns)]
+  gap  <- x_spacing * 0.75
+  last <- numeric(0)
+  row  <- integer(length(ord))
+  for (i in seq_along(ord)) {
+    free <- which(last <= x[[ord[i]]] - gap)
+    r <- if (length(free)) free[1] else length(last) + 1L
+    last[r] <- x[[ord[i]]]
+    row[i] <- r
+  }
+  top <- min(pos$y) - y_spacing * 1.1
+  fpos <- data.frame(name = ord, layer = -1L, x = unname(x[ord]),
+                     y = top - (row - 1) * y_spacing * 0.95,
+                     stringsAsFactors = FALSE)
+  rbind(pos, fpos)
 }
 
 #' Collapse a graph to one node per group
