@@ -101,6 +101,9 @@ jobs:
             # The example's report target writes an HTML; publishing it shows the
             # Open report button on the live demo.
             reports  = TRUE,
+            # Show what each target holds. Off by default because the values are
+            # embedded in the page; this pipeline's data is made up.
+            previews = TRUE,
             # The scripts/ folder holds the operations team's Python and
             # JavaScript helpers. tar_source() loads R only, so they are named
             # here; each function gets a page, and the static analytics page can

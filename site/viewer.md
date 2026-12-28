@@ -95,6 +95,8 @@ anything else, the class and a compact `str()`.
 tardoc::document_targets(previews = TRUE, preview_max_mb = 10)
 ```
 
+The [live demo](example/#targets:readings) has previews switched on.
+
 ![A target page with a value preview: class, dimensions, column types and the first five rows](man/figures/viewer-preview.png)
 
 Previews only read the store (`targets::tar_read_raw()`; nothing is written) and skip unbuilt, errored, branched, file, URL and oversize targets
